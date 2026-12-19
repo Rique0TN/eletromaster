@@ -69,8 +69,61 @@
       <button class="btn lobby-btn" id="lbConv">Continuar sem login</button>
       <p class="lobby-aviso">⚠️ Sem login, os projetos ficam só neste aparelho. Dá pra perder se limpar os dados do navegador ou trocar de celular.</p></div>`;
     document.body.appendChild(l);
+    carregarFeed().then(mostrarFeed);
     el('lbEntrar').onclick = entrar;
     el('lbConv').onclick = () => { try { localStorage.setItem(K_LOBBY, 'convidado'); } catch { } fecharLobby(); };
+  }
+
+  // ---------- v50: avaliações (0 a 5 estrelas) e comentários ----------
+  // feedbacks/{uid} = { estrelas, texto, nome, em, uid } · leitura pública, cada conta grava só a sua
+  let feed = null;
+  const limpaT = s => String(s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const estr = n => '★'.repeat(n) + '☆'.repeat(5 - n);
+  function carregarFeed() {
+    if (!db) return Promise.resolve([]);
+    return db.collection('feedbacks').orderBy('em', 'desc').limit(40).get().then(sn => { feed = []; sn.forEach(d => feed.push(d.data())); return feed; }).catch(e => { console.warn('feed', e && e.code); feed = feed || []; return feed; });
+  }
+  function resumoFeed() { const f = feed || []; if (!f.length) return null; const m = f.reduce((t, x) => t + (x.estrelas || 0), 0) / f.length; return { m, n: f.length }; }
+  function mostrarFeed() {
+    const r = resumoFeed();
+    // tela de entrada: média + faixa de comentários passando em loop
+    const l = el('lobby');
+    if (l) {
+      let b = el('lbFeed'); if (!b) { b = document.createElement('div'); b.id = 'lbFeed'; b.className = 'feed-faixa'; l.appendChild(b); }
+      const com = (feed || []).filter(x => x.texto);
+      if (!r) b.innerHTML = '<div class="feed-media">⭐ Seja o primeiro a avaliar o EletroMaster</div>';
+      else {
+        const itens = com.map(x => `<span class="feed-item"><b>${estr(x.estrelas)}</b> “${limpaT(x.texto)}” <i>— ${limpaT(x.nome || 'Usuário')}</i></span>`).join('');
+        b.innerHTML = `<div class="feed-media"><b>${r.m.toFixed(1).replace('.', ',')}</b> ${estr(Math.round(r.m))} · ${r.n} avaliação(ões)</div>` +
+          (com.length ? `<div class="feed-trilho"><div class="feed-rolo" style="animation-duration:${Math.max(18, com.length * 9)}s">${itens}${itens}</div></div>` : '');
+      }
+    }
+    // tela de projetos: cartão de avaliação
+    const h = el('feedHome');
+    if (h) {
+      const meu = usuario && (feed || []).find(x => x.uid === usuario.uid);
+      h.innerHTML = `<div class="cartao feed-card"><div><div style="font-weight:700">⭐ Avalie o EletroMaster</div><div class="info" style="margin:2px 0 0">${r ? `${r.m.toFixed(1).replace('.', ',')} de 5 · ${r.n} avaliação(ões)` : 'Ainda sem avaliações. Seja o primeiro!'}</div></div><button class="btn primario" id="btnAvaliar">${meu ? 'Mudar nota' : 'Avaliar'}</button></div>` +
+        ((feed || []).filter(x => x.texto).length ? `<div class="feed-trilho feed-home"><div class="feed-rolo" style="animation-duration:${Math.max(18, feed.filter(x => x.texto).length * 9)}s">${[1, 2].map(() => feed.filter(x => x.texto).map(x => `<span class="feed-item"><b>${estr(x.estrelas)}</b> “${limpaT(x.texto)}” <i>— ${limpaT(x.nome || 'Usuário')}</i></span>`).join('')).join('')}</div></div>` : '');
+      el('btnAvaliar').onclick = avaliar;
+    }
+  }
+  function avaliar() {
+    if (!usuario) { abrirModal(`<h2>⭐ Avaliar</h2><div style="margin:8px 0 14px;line-height:1.5">Pra avaliar, entre com Google (botão <b>Entrar</b> no topo). Assim cada pessoa deixa uma nota só.</div><div class="botoes"><button class="btn" id="mCanc">Fechar</button><button class="btn primario" id="mEnt">Entrar com Google</button></div>`); el('mCanc').onclick = fecharModal; el('mEnt').onclick = () => { fecharModal(); entrar(); }; return; }
+    const meu = (feed || []).find(x => x.uid === usuario.uid) || {}; let n = meu.estrelas ?? 5;
+    abrirModal(`<h2>⭐ O que achou do EletroMaster?</h2>
+      <div class="estrelas" id="fEst"></div><div id="fTxtN" style="text-align:center;font-size:13px;opacity:.75;margin:-4px 0 10px"></div>
+      <div class="campo"><label>Comentário (opcional, aparece na tela de entrada)</label><textarea id="fTxt" rows="3" maxlength="200" style="width:100%;background:var(--card);border:1px solid var(--linha);border-radius:10px;padding:10px;font:inherit;font-size:16px;color:inherit" placeholder="Ex.: Me ajudou a calcular os circuitos da minha casa">${limpaT(meu.texto || '')}</textarea></div>
+      <div class="botoes"><button class="btn" id="mCanc">Cancelar</button><button class="btn primario" id="fOk">Enviar</button></div>`);
+    const pinta = () => { el('fEst').innerHTML = `<button data-n="0" class="est0 ${n === 0 ? 'on' : ''}">0</button>` + [1, 2, 3, 4, 5].map(k => `<button data-n="${k}" class="${k <= n ? 'on' : ''}">★</button>`).join(''); el('fTxtN').textContent = `${n} de 5 estrela(s)`; el('fEst').querySelectorAll('button').forEach(b => b.onclick = () => { n = +b.dataset.n; pinta(); }); };
+    pinta();
+    el('mCanc').onclick = fecharModal;
+    el('fOk').onclick = () => {
+      const texto = el('fTxt').value.trim().slice(0, 200), nome = String(usuario.displayName || 'Usuário').split(' ')[0].slice(0, 40);
+      el('fOk').disabled = true;
+      db.collection('feedbacks').doc(usuario.uid).set({ estrelas: n, texto, nome, em: Date.now(), uid: usuario.uid })
+        .then(() => { fecharModal(); aviso('Obrigado pela avaliação! ⭐'); return carregarFeed(); }).then(mostrarFeed)
+        .catch(e => { el('fOk').disabled = false; console.warn('feed', e && e.code); aviso('Não deu pra enviar agora. Tente de novo mais tarde.'); });
+    };
   }
 
   // ---------- sincronização ----------
@@ -129,7 +182,8 @@
     firebase.initializeApp(CFG); auth = firebase.auth(); db = firebase.firestore();
     auth.getRedirectResult().catch(() => { });
     let linkFeito = false;
-    auth.onAuthStateChanged(u => { usuario = u; status = ''; renderConta(); if (u) { fecharLobby(); sincronizarAoEntrar(); } else { pronto = false; mostrarLobby(); }
+    carregarFeed().then(mostrarFeed);
+    auth.onAuthStateChanged(u => { usuario = u; status = ''; renderConta(); if (feed) mostrarFeed(); if (u) { fecharLobby(); sincronizarAoEntrar(); } else { pronto = false; mostrarLobby(); }
       if (!linkFeito && typeof abrirLink === 'function') { linkFeito = true; abrirLink(); }
       if (typeof renderComp === 'function') renderComp(); });
   }).catch(() => { renderConta(); });

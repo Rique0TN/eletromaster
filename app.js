@@ -268,6 +268,7 @@ let modo = 'selecionar';
 let sel = { comodo: null, parede: null };
 let rascunho = [];               // pontos do desenho em andamento
 let cursor = null;               // posição prevista (mouse)
+let maoLivre = null;             // v50: traço à mão livre em andamento (pontos no mundo)
 let pilhaDesfazer = [], pilhaRefazer = [];
 
 function abrirProjeto(id) {
@@ -524,6 +525,7 @@ function render() {
     });
     pts.forEach((p, i) => h += `<circle cx="${p[0]}" cy="${p[1]}" r="${i === 0 && rascunho.length >= 3 ? 10 : 6}" fill="${i === 0 ? '#3ddc97' : '#ffc531'}" stroke="#0d1626" stroke-width="2"/>`);
   }
+  if (maoLivre && maoLivre.length > 1) h += `<polyline points="${maoLivre.map(p => tela(p).join(',')).join(' ')}" fill="none" stroke="#ffc531" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" opacity=".85"/>`;
   svg.innerHTML = h;
   atualizarBotoes();
   renderPainel(); ajustarPainel();
@@ -533,7 +535,7 @@ function render() {
 function renderDica() {
   let t = '';
   if (modo === 'desenhar') {
-    if (!rascunho.length) t = proj.comodos.length ? 'Comece numa bolinha azul (ou numa parede) e arraste pra criar o próximo cômodo' : 'Arraste o dedo pra desenhar a primeira parede';
+    if (!rascunho.length) t = 'Desenhe o cômodo inteiro sem soltar (dedo ou caneta) e volte ao início: o app alinha as paredes. Ou arraste parede por parede.';
     else if (rascunho.length < 3) t = 'Arraste de novo pra próxima parede (ou digite a medida e use as setas)';
     else t = 'Continue, ou arraste até o ponto verde pra fechar';
   } else if (modo === 'pontos') t = proj.comodos.length ? 'Escolha o tipo embaixo e toque perto da parede pra colocar. Arraste pra mudar de lugar.' : 'Desenhe um cômodo primeiro';
@@ -644,13 +646,15 @@ function renderPainel() {
     p.querySelector('#btnConjugar').onclick = () => alternarParede(c, i);
     return;
   }
+  const T = tug(c), il = iluminacao(c.pts), ar = area(c.pts), pe = perimetro(c.pts), hd = peDireito(c), falta = Math.max(0, T.min - T.col);
   p.innerHTML = `<div class="linha"><input id="inNome" type="text" value="${esc(c.nome)}" maxlength="40"><select id="selTipo">${opcoesTipo(c.tipo)}</select></div>
-    <div class="linha medidas">Área <b>${fmt(area(c.pts))} m²</b> · Perímetro <b>${fmt(perimetro(c.pts))} m</b> · ${c.pts.length} paredes</div>
-    <div class="linha medidas">Pé-direito (altura) <input id="inAlt" class="num" type="text" inputmode="decimal" value="${fmt(peDireito(c))}" style="max-width:80px"> m · Volume <b>${fmt(area(c.pts) * peDireito(c), 1)} m³</b> · Paredes <b>${fmt(perimetro(c.pts) * peDireito(c), 1)} m²</b> <button class="btn" id="btnAltTodos">Usar em todos</button></div>
-    <div class="linha medidas">💡 Iluminação (NBR 5410): mín. <b>1 ponto no teto</b> com interruptor · carga mín. <b>${iluminacao(c.pts).va} VA</b></div>
-    <div class="linha medidas">🔌 Tomadas TUG: mín. <b>${tug(c).min}</b> (NBR 5410: ${tug(c).obs}) · recomendado até <b>${tug(c).max}</b> · colocadas na planta <b>${tug(c).col}</b> · carga <b>${tug(c).va} VA</b>${tug(c).vaAp > 0 ? ` (norma ${tug(c).vaNorma} + ${tug(c).vaAp} pelos aparelhos)` : ''}</div>
-    <div class="linha medidas">⚡ TUE: ${(c.tue || []).length ? (c.tue || []).map(u => `<span class="chip" data-edtue="${u.id}">✏️ ${esc(u.nome)} ${u.w} W · ${fmt(tueA(u), 1)} A${tueA(u) > 10 ? ' · circ. exclusivo' : ''} <button class="x" data-tue="${u.id}">✕</button></span>`).join(' ') + ` · total <b>${tueTotal(c)} VA</b>` : 'nenhuma'} <button class="btn" id="btnTUE">+ TUE</button><button class="btn" id="btnTensao" title="Tensão da instalação">🔁 ${tensao()} V</button></div>
-    <div class="linha"><button class="btn" id="btnPorque">❓ Por que esses valores?</button><button class="btn" id="btnDup">Duplicar</button><button class="btn perigo" id="btnExc">Excluir</button></div>`;
+    <div class="stats"><div><small>Área</small><b>${fmt(ar)} m²</b></div><div><small>Perímetro</small><b>${fmt(pe)} m</b></div><div><small>Paredes</small><b>${c.pts.length}</b></div><div><small>Volume</small><b>${fmt(ar * hd, 1)} m³</b></div></div>
+    <div class="linha alt-linha"><label>Pé-direito</label><input id="inAlt" class="num" type="text" inputmode="decimal" value="${fmt(hd)}" style="max-width:76px"><span>m · paredes ${fmt(pe * hd, 1)} m²</span><button class="btn peq" id="btnAltTodos">Usar em todos</button></div>
+    <div class="bloco"><div class="bloco-t">💡 Iluminação</div><div class="nums"><div><b>1</b><small>ponto no teto</small></div><div><b>${il.va}</b><small>VA mínimo</small></div></div><div class="obs">NBR 5410: com interruptor</div></div>
+    <div class="bloco"><div class="bloco-t">🔌 Tomadas (TUG)</div><div class="nums"><div><b>${T.min}</b><small>mínimo</small></div><div><b>${T.max}</b><small>recomendado</small></div><div class="${falta ? 'falta' : 'ok'}"><b>${T.col}</b><small>na planta</small></div><div><b>${T.va}</b><small>VA</small></div></div><div class="obs">NBR 5410: ${T.obs}${T.vaAp > 0 ? ` · carga: norma ${T.vaNorma} + ${T.vaAp} VA dos aparelhos` : ''}${falta ? ` · <span style="color:var(--amarelo)">faltam ${falta}</span>` : ''}</div></div>
+    <div class="bloco"><div class="bloco-t">⚡ Aparelhos (TUE)${(c.tue || []).length ? ` · <b style="color:var(--amarelo)">${tueTotal(c)} VA</b>` : ''}</div>${(c.tue || []).length ? '<div class="chips">' + (c.tue || []).map(u => `<span class="chip" data-edtue="${u.id}">✏️ ${esc(u.nome)} ${u.w} W · ${fmt(tueA(u), 1)} A${tueA(u) > 10 ? ' · exclusivo' : ''} <button class="x" data-tue="${u.id}">✕</button></span>`).join('') + '</div>' : '<div class="obs">Nenhum aparelho fixo ainda.</div>'}
+      <div class="linha" style="margin:8px 0 0"><button class="btn peq" id="btnTUE">+ TUE</button><button class="btn peq" id="btnTensao" title="Tensão da instalação">🔁 ${tensao()} V</button></div></div>
+    <div class="linha"><button class="btn primario" id="btnPorque">❓ Por que esses valores?</button><button class="btn" id="btnDup">Duplicar</button><button class="btn perigo" id="btnExc">Excluir</button></div>`;
   p.querySelector('#inNome').onchange = e => { const v = e.target.value.trim(); if (!v) return; checkpoint(); c.nome = v; gravar(); render(); };
   p.querySelector('#selTipo').onchange = e => {
     checkpoint(); const velho = nomeTipo(c.tipo); c.tipo = e.target.value;
@@ -981,8 +985,8 @@ $('#btnComodos').onclick = () => {
   abrirModal(`<h2>Cômodos de ${esc(proj.nome)}</h2>
     <table><tr><th>Nome</th><th>Tipo</th><th class="n">Área (m²)</th><th class="n">Perím. (m)</th><th class="n">Luz (VA)</th><th class="n">TUG</th><th class="n">TUG (VA)</th><th class="n">TUE (VA)</th></tr>${linhas}
     <tr class="total"><td>Total</td><td>${proj.comodos.length} cômodo(s)</td><td class="n">${fmt(ta)}</td><td class="n">—</td><td class="n">${tv}</td><td class="n">${tn}</td><td class="n">${tt}</td><td class="n">${te}</td></tr></table>
-    <p class="aviso" style="margin-top:10px">Luz: mínimo pela NBR 5410 (1 ponto no teto por cômodo; 100 VA até 6 m², +60 VA a cada 4 m² inteiros). TUG: mínimo da NBR 5410 – máximo recomendado pelo app; VA calculado com o mínimo (600 VA nas 3 primeiras de cozinha, copa, área de serviço e banheiro; 100 VA nas demais). TUE: potência do aparelho; acima de 10 A na tensão do projeto (${tensao()} V), circuito exclusivo. Ferramenta de apoio: confira com profissional habilitado.</p>
-    <div class="botoes"><button class="btn primario" id="mTr">🎓 Treinar</button><button class="btn primario" id="mDem">📊 Demanda da casa</button><button class="btn primario" id="mCirc">🔀 Circuitos</button><button class="btn primario" id="mQd">📋 Quadro de cargas</button><button class="btn primario" id="mMat">🧾 Materiais</button><button class="btn primario" id="mRel">📄 Relatório PDF</button><button class="btn" id="mInsp">✅ Inspeção e testes</button><button class="btn" id="mImg">📷 Imagem da planta</button><button class="btn" id="mCanc">Fechar</button></div>`);
+    <details class="nota-tab"><summary>ℹ️ Como esses valores são calculados</summary><p class="aviso" style="margin-top:6px">Luz: mínimo pela NBR 5410 (1 ponto no teto por cômodo; 100 VA até 6 m², +60 VA a cada 4 m² inteiros). TUG: mínimo da NBR 5410 – máximo recomendado pelo app; VA calculado com o mínimo (600 VA nas 3 primeiras de cozinha, copa, área de serviço e banheiro; 100 VA nas demais). TUE: potência do aparelho; acima de 10 A na tensão do projeto (${tensao()} V), circuito exclusivo. Ferramenta de apoio: confira com profissional habilitado.</p></details>
+    <div class="grade-bt"><button class="btn" id="mTr"><span>🎓</span>Treinar</button><button class="btn" id="mDem"><span>📊</span>Demanda</button><button class="btn" id="mCirc"><span>🔀</span>Circuitos</button><button class="btn" id="mQd"><span>📋</span>Quadro de cargas</button><button class="btn" id="mMat"><span>🧾</span>Materiais</button><button class="btn" id="mRel"><span>📄</span>Relatório PDF</button><button class="btn" id="mInsp"><span>✅</span>Inspeção e testes</button><button class="btn" id="mImg"><span>📷</span>Imagem da planta</button><button class="btn" id="mCanc"><span>✕</span>Fechar</button></div>`);
   $('#mCanc').onclick = fecharModal; $('#mDem').onclick = mostrarDemanda; $('#mCirc').onclick = mostrarCircuitos; $('#mQd').onclick = mostrarQuadro; $('#mMat').onclick = mostrarMateriais; $('#mRel').onclick = mostrarRelatorio; $('#mTr').onclick = treinar; $('#mInsp').onclick = mostrarInspecao; $('#mImg').onclick = () => { fecharModal(); exportarImagem(); };
   $('#modalConteudo').querySelectorAll('tr[data-id]').forEach(tr => tr.onclick = () => { fecharModal(); definirModo('selecionar'); sel = { comodo: tr.dataset.id, parede: null }; render(); });
 };
@@ -1014,6 +1018,7 @@ svg.addEventListener('pointerdown', e => {
   ponteiros.set(e.pointerId, pos(e));
   if (ponteiros.size === 2) {
     const [a, b] = [...ponteiros.values()];
+    maoLivre = null; if (modo === 'desenhar' && rascunho.length === 1) rascunho = [];
     gesto = { tipo: 'pinca', d0: dist(a, b), esc0: vista.esc, m0: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], ox0: vista.ox, oy0: vista.oy };
     return;
   }
@@ -1023,7 +1028,7 @@ svg.addEventListener('pointerdown', e => {
   if (modo === 'desenhar') {
     // arrastar o dedo desenha a parede: começa no último canto (ou onde tocou, se for a primeira)
     const inicio = rascunho.length ? rascunho[rascunho.length - 1] : imantar(w, null, undefined, 2);
-    gesto = { tipo: 'traco', ini: s, inicio, novoInicio: !rascunho.length, moveu: false };
+    gesto = { tipo: 'traco', ini: s, inicio, novoInicio: !rascunho.length, vazio: !rascunho.length, moveu: false }; maoLivre = [inicio];
     return;
   }
   if (modo === 'pontos') {
@@ -1060,7 +1065,8 @@ svg.addEventListener('pointermove', e => {
   if (gesto.tipo === 'ponto') { const m = paredeMaisPerto(gesto.c, mundo(s)); if (m) { gesto.q.parede = m.i; gesto.q.pos = m.pos; } render(); return; }
   if (gesto.tipo === 'traco') {
     if (gesto.novoInicio) { rascunho.push(gesto.inicio); gesto.novoInicio = false; }
-    cursor = imantar(mundo(s), rascunho[rascunho.length - 1]); render(); return;
+    const w = mundo(s), u = maoLivre[maoLivre.length - 1]; if (dist(tela(u), s) > 3) maoLivre.push(w);
+    cursor = null; render(); return;
   }
   if (gesto.tipo === 'porta') {
     // arrasta a porta pra qualquer parede do cômodo, deslizando ao longo dela
@@ -1099,20 +1105,68 @@ svg.addEventListener('pointermove', e => {
 function fimPonteiro(e) {
   if (!ponteiros.has(e.pointerId)) return;
   const s = ponteiros.get(e.pointerId); ponteiros.delete(e.pointerId);
-  if (gesto && gesto.tipo === 'pinca') { if (ponteiros.size === 0) gesto = null; else gesto = { tipo: 'nada', moveu: true }; return; }
+  if (gesto && gesto.tipo === 'pinca') { maoLivre = null; if (ponteiros.size === 0) gesto = null; else gesto = { tipo: 'nada', moveu: true }; return; }
   if (!gesto) return;
-  const g = gesto; gesto = null;
+  const g = gesto; gesto = null; const ml = maoLivre; maoLivre = null;
   if ((g.tipo === 'vertice' || g.tipo === 'mover' || g.tipo === 'porta' || g.tipo === 'ponto') && g.moveu) { gravar(); render(); return; }
   if (g.tipo === 'ponto') return;
   if (g.tipo === 'porta') { sel = { comodo: g.c.id, parede: g.pt.parede }; render(); return; }
   if (g.tipo === 'traco' && g.moveu) {
-    const u = rascunho[rascunho.length - 1], fim = imantar(mundo(s), u); cursor = null;
+    const cam = (ml || []).concat([mundo(s)]); cursor = null;
+    const simp = rdp(cam, 14 / vista.esc);
+    if (simp.length >= 3 && desenhoLivre(simp, g.vazio)) return;
+    const u = rascunho[rascunho.length - 1], fim = imantar(mundo(s), u);
     if (rascunho.length >= 3 && dist(tela(fim), tela(rascunho[0])) < TOL_PX + 6) { render(); fecharRascunho(); return; }
     if (dist(u, fim) >= 0.05) rascunho.push(fim);
     else if (rascunho.length === 1) rascunho = [];
     render(); return;
   }
   if (!g.moveu && e.type === 'pointerup') toque(s);
+}
+// v50: desenho à mão livre — simplifica o traço (Douglas-Peucker) e alinha as paredes no final
+function rdp(pts, tol) {
+  if (pts.length < 3) return pts.slice();
+  const a = pts[0], b = pts[pts.length - 1]; let md = 0, k = 0;
+  for (let i = 1; i < pts.length - 1; i++) { const d = distSeg(pts[i], a, b); if (d > md) { md = d; k = i; } }
+  if (md <= tol) return [a, b];
+  return rdp(pts.slice(0, k + 1), tol).slice(0, -1).concat(rdp(pts.slice(k), tol));
+}
+const naGrade = v => +(Math.round(v / GRADE) * GRADE).toFixed(4);
+function desvioEixo(a, b) { const ang = Math.abs(Math.atan2(b[1] - a[1], b[0] - a[0]) * 180 / Math.PI) % 180; return Math.min(ang, 180 - ang, Math.abs(ang - 90)); }
+function alinharFechado(v) {
+  const n = v.length, tol = 20 / vista.esc;
+  const seg = v.map((a, i) => { const b = v[(i + 1) % n]; return { o: Math.abs(b[0] - a[0]) >= Math.abs(b[1] - a[1]) ? 'H' : 'V', off: desvioEixo(a, b), a, b }; });
+  if (seg.some(x => x.off > 25)) return v.map(p => [naGrade(p[0]), naGrade(p[1])]); // tem parede inclinada: só arredonda
+  const s0 = seg.findIndex((x, i) => x.o !== seg[(i - 1 + n) % n].o); if (s0 < 0) return null;
+  const gr = [];
+  for (let k = 0; k < n; k++) { const x = seg[(s0 + k) % n], g = gr[gr.length - 1]; if (g && g.o === x.o) g.p.push(x.b); else gr.push({ o: x.o, p: [x.a, x.b] }); }
+  if (gr.length < 4 || gr.length % 2) return null;
+  const xs = [], ys = []; paredesTodas().forEach(([a, b]) => { if (Math.abs(a[0] - b[0]) < 1e-6) xs.push(a[0]); if (Math.abs(a[1] - b[1]) < 1e-6) ys.push(a[1]); });
+  gr.forEach(g => { // linha média de cada parede, encostando em parede de outro cômodo quando perto
+    const m = g.p.reduce((t, p) => t + (g.o === 'H' ? p[1] : p[0]), 0) / g.p.length;
+    let best = null, bd = tol; (g.o === 'H' ? ys : xs).forEach(c => { const d = Math.abs(c - m); if (d < bd) { bd = d; best = c; } });
+    g.val = best != null ? best : naGrade(m);
+  });
+  return gr.map((g, j) => { const h = gr[(j + 1) % gr.length]; return g.o === 'H' ? [h.val, g.val] : [g.val, h.val]; });
+}
+function desenhoLivre(simp, vazio) {
+  const ini = simp[0], fim = simp[simp.length - 1];
+  let comp = 0; for (let i = 1; i < simp.length; i++) comp += dist(simp[i - 1], simp[i]);
+  if (vazio && simp.length >= 4 && dist(ini, fim) < Math.max(40 / vista.esc, comp * 0.15)) { // voltou perto do começo: cômodo fechado
+    const v = alinharFechado(simp.slice(0, -1));
+    if (v && v.length >= 3 && area(v) >= 0.05) { rascunho = v; render(); fecharRascunho(); return true; }
+  }
+  // traço aberto: cada trecho vira uma parede, travando no eixo quando quase reta
+  if (vazio) rascunho = [rascunho[0] || ini];
+  for (let k = 1; k < simp.length; k++) {
+    const u = rascunho[rascunho.length - 1], p = simp[k]; let x = p[0], y = p[1];
+    if (desvioEixo(u, p) <= 25) { if (Math.abs(x - u[0]) >= Math.abs(y - u[1])) y = u[1]; else x = u[0]; }
+    let q = [naGrade(x), naGrade(y)];
+    if (k === simp.length - 1) q = imantar(q, u);
+    if (rascunho.length >= 3 && dist(tela(q), tela(rascunho[0])) < TOL_PX + 10) { render(); fecharRascunho(); return true; }
+    if (dist(u, q) >= 0.05) rascunho.push(q);
+  }
+  render(); return true;
 }
 svg.addEventListener('pointerup', fimPonteiro);
 svg.addEventListener('pointercancel', fimPonteiro);
@@ -1531,7 +1585,7 @@ function quizProjeto() {
 }
 function treinar() {
   const emb = x => x.map(v => [Math.random(), v]).sort((p, q) => p[0] - q[0]).map(p => p[1]);
-  const doProj = proj && proj.comodos.length ? emb(quizProjeto()).slice(0, 5) : [];
+  const doProj = proj && proj.comodos && proj.comodos.length ? emb(quizProjeto()).slice(0, 5) : [];
   const rod = emb([...doProj, ...emb(QUIZ_FIXO).slice(0, 10 - doProj.length)]);
   let i = 0, ok = 0;
   const tela = () => {
@@ -1593,14 +1647,15 @@ $('#btnNormas').onclick = livroNormas;
 const TUTO = [
   ['⚡', 'Bem-vindo ao EletroMaster', 'Você desenha a planta da casa e o app calcula luz, tomadas, circuitos, fios e disjuntores pela NBR 5410, explicando o porquê de cada valor.'],
   ['📁', '1. Crie um projeto', 'Na tela inicial, toque em <b>+ Novo projeto</b> e dê um nome. Tudo fica salvo sozinho no aparelho e, se entrou com Google, na nuvem.'],
-  ['✎', '2. Desenhe os cômodos', 'Use <b>▭ Retângulo</b> pra um cômodo pronto, ou <b>✎ Desenhar</b> e arraste o dedo parede por parede. Feche no ponto verde. Dá pra digitar a medida de cada parede.'],
+  ['✎', '2. Desenhe os cômodos', 'Use <b>▭ Retângulo</b> pra um cômodo pronto, ou <b>✎ Desenhar</b>: faça o contorno do cômodo de uma vez, sem soltar, com o dedo ou a caneta, e volte ao começo. O app alinha as paredes sozinho. Também dá pra arrastar parede por parede. Feche no ponto verde. Dá pra digitar a medida de cada parede.'],
   ['☝', '3. Ajuste e dê o tipo', 'Em <b>☝ Selecionar</b>, toque no cômodo pra escolher o tipo (sala, cozinha, banheiro...) e o pé-direito. Toque numa parede pra mudar a medida ou pôr porta, porta dupla, de correr, janela, vão livre ou arco. Pra cozinha americana, toque na parede entre os cômodos e em <b>🔓 Tirar parede</b>.'],
   ['🔗', 'Compartilhe', 'O <b>🔗</b> no topo gera um link: quem abrir só vê, sem login. Pra alguém editar junto, coloque o e-mail Google da pessoa; o projeto aparece na aba <b>Compartilhados comigo</b> dela. Arraste os cantos pra mexer.'],
   ['🔌', '4. Coloque os pontos', 'No modo <b>🔌 Pontos</b>, escolha tomada (baixa, média, alta, dupla), interruptor ou <b>▣ Quadro</b> e toque perto da parede. O app avisa se faltam tomadas. Em <b>🛣️ Rua e muro</b> você desenha a rua e o medidor fica no muro.'],
   ['⚡', '5. Aparelhos (TUE)', 'No painel do cômodo, toque em <b>+ TUE</b> pra chuveiro, ar-condicionado, forno... Cada um ganha circuito próprio. O botão <b>🔁 220 V</b> troca a tensão da casa.'],
-  ['📊', '6. Veja os cálculos', 'Em <b>☰ Cômodos</b> você abre <b>📊 Demanda</b>, <b>🔀 Circuitos</b> (fio, disjuntor, queda de tensão, DR), <b>📋 Quadro de cargas</b> e, dentro dele, o <b>⚡ Unifilar</b>, a <b>🧾 Lista de materiais</b> e o <b>📄 Relatório PDF</b> com tudo junto.'],
+  ['📊', '6. Veja os cálculos', 'Em <b>☰ Cômodos</b> você abre <b>📊 Demanda</b>, <b>🔀 Circuitos</b> (fio, disjuntor, queda de tensão, DR), <b>📋 Quadro de cargas</b> e, dentro dele, o <b>⚡ Unifilar</b>, a <b>🧾 Lista de materiais</b>, o <b>📄 Relatório PDF</b> com tudo junto e o <b>✅ Inspeção e testes</b> (checklist da NBR 5410 antes de ligar).'],
   ['❓', '7. Entenda o porquê', 'O botão <b>❓ Por que esses valores?</b> mostra o que a norma diz e a conta passo a passo. O <b>📘 Livro de normas</b> no topo mostra quais regras estão sendo usadas, e o <b>🎓 Treinar</b> faz perguntas com o seu próprio projeto.'],
   ['👁', '8. Deixe a tela limpa', 'O <b>👁</b> esconde medidas, nomes, cargas, tomadas ou portas. <b>▾ Ocultar</b> recolhe o painel, e tocar de novo no modo ativo (Selecionar, Desenhar, Pontos) fecha tudo e deixa a planta livre. <b>⤢</b> centraliza a planta, <b>↶ ↷</b> desfazem, <b>📝</b> guarda notas e <b>‹</b> volta pros projetos.'],
+  ['⭐', 'Dê sua nota', 'Na tela inicial, em <b>⭐ Avaliar</b>, dê de 0 a 5 estrelas e deixe um comentário. Os comentários aparecem na tela de entrada.'],
   ['⚠️', 'Importante', 'O EletroMaster é ferramenta de apoio. Projeto oficial precisa de profissional habilitado e ART. Bom trabalho!']
 ];
 function tutorial(i = 0) {
@@ -1614,7 +1669,8 @@ function tutorial(i = 0) {
   $('#tuProx').onclick = () => ult ? fim() : tutorial(i + 1);
 }
 $('#btnTutorial').onclick = () => tutorial(0);
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js?v=49').catch(() => {});
+$('#btnTreinoHome').onclick = treinar; // v50: treino direto da tela inicial
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js?v=50').catch(() => {});
 
 // ---------- exportar imagem (PNG) da planta ----------
 function exportarImagem() {
