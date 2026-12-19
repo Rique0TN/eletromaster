@@ -178,3 +178,6 @@ html,body{touch-action:manipulation}
 .bc-ferr button span{font-size:20px}
 .bc-ferr button.on{color:var(--azul);background:#13233b}
 .bc-it{padding:8px 0;border-bottom:1px solid var(--linha);font-size:13.5px}.bc-it .exp-norma,.bc-it .exp-aplic{margin-top:5px;font-size:13px}
+
+/* v53: bancada 3D guardada */
+.linha-home{grid-template-columns:1fr 1fr}
