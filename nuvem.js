@@ -22,12 +22,15 @@
       const limpa = s => String(s || '').replace(/[<>&"]/g, '');
       const nomeT = limpa(usuario.displayName || usuario.email || 'Conta'), nome = nomeT.split(' ')[0], ini = (nome[0] || '?').toUpperCase();
       const foto = usuario.photoURL && /^https:\/\//.test(usuario.photoURL) ? limpa(usuario.photoURL) : '';
-      const av = (t) => foto ? `<img class="avatar${t}" src="${foto}" alt="" referrerpolicy="no-referrer" onerror="this.outerHTML='<span class=&quot;avatar${t} avatar-ini&quot;>${ini}</span>'">` : `<span class="avatar${t} avatar-ini">${ini}</span>`;
+      const av = (t) => foto ? `<img class="avatar${t}" src="${foto}" alt="Foto da conta" referrerpolicy="no-referrer" onerror="this.outerHTML='<span class=&quot;avatar${t} avatar-ini&quot;>${ini}</span>'">` : `<span class="avatar${t} avatar-ini">${ini}</span>`;
       a.innerHTML = `<button class="conta-btn" id="btnConta" title="${limpa(status)}" aria-label="Minha conta">${av('')}</button>`;
       el('btnConta').onclick = () => {
         abrirModal(`<div style="text-align:center">${av(' avatar-g')}<h2 style="margin:10px 0 2px">${nomeT}</h2><button class="btn peq" id="cNome" style="margin:6px 0">✏️ Mudar nome</button><div style="font-size:14px;opacity:.7">${limpa(usuario.email)}</div>
           <div style="font-size:13px;margin:12px 0;opacity:.85">☁️ Projetos salvos na sua conta Google e neste aparelho.</div></div>
-          <div style="display:flex;gap:8px"><button class="btn" id="cFechar" style="flex:1">Fechar</button><button class="btn perigo" id="btnSair" style="flex:1">Sair da conta</button></div>`);
+          <div style="display:flex;gap:8px"><button class="btn" id="cFechar" style="flex:1">Fechar</button><button class="btn perigo" id="btnSair" style="flex:1">Sair da conta</button></div>
+          <button class="btn perigo" id="btnApagar" style="width:100%;margin-top:10px">🗑️ Apagar conta e dados</button>
+          <div style="font-size:12px;opacity:.65;margin-top:8px;text-align:center"><a href="termos.html" style="color:inherit">Termos de Uso</a> · <a href="privacidade.html" style="color:inherit">Privacidade</a></div>`);
+        el('btnApagar').onclick = apagarConta;
         el('cFechar').onclick = fecharModal;
         el('cNome').onclick = () => pedirTexto('Como você quer ser chamado?', usuario.displayName || '', v => {
           v = v.trim().slice(0, 40); if (!v) return;
@@ -67,6 +70,7 @@
       <button class="btn primario lobby-btn" id="lbEntrar">Entrar com Google</button>
       <p class="lobby-nota">Seus projetos ficam salvos na conta e aparecem em qualquer aparelho.</p>
       <button class="btn lobby-btn" id="lbConv">Continuar sem login</button>
+      <p class="lobby-nota" style="margin-top:10px">Ao continuar, você aceita os <a href="termos.html" style="color:#6db4ff">Termos de Uso</a> e a <a href="privacidade.html" style="color:#6db4ff">Privacidade</a>.</p>
       <p class="lobby-aviso">⚠️ Sem login, os projetos ficam só neste aparelho. Dá pra perder se limpar os dados do navegador ou trocar de celular.</p></div>`;
     document.body.appendChild(l);
     carregarFeed().then(mostrarFeed);
@@ -112,7 +116,7 @@
     const meu = (feed || []).find(x => x.uid === usuario.uid) || {}; let n = meu.estrelas ?? 5;
     abrirModal(`<h2>⭐ O que achou do EletroMaster?</h2>
       <div class="estrelas" id="fEst"></div><div id="fTxtN" style="text-align:center;font-size:13px;opacity:.75;margin:-4px 0 10px"></div>
-      <div class="campo"><label>Comentário (opcional, aparece na tela de entrada)</label><textarea id="fTxt" rows="3" maxlength="200" style="width:100%;background:var(--card);border:1px solid var(--linha);border-radius:10px;padding:10px;font:inherit;font-size:16px;color:inherit" placeholder="Ex.: Me ajudou a calcular os circuitos da minha casa">${limpaT(meu.texto || '')}</textarea></div>
+      <div class="campo"><label>Comentário (opcional). A nota, o comentário e o seu primeiro nome ficam públicos na tela de entrada.</label><textarea id="fTxt" rows="3" maxlength="200" style="width:100%;background:var(--card);border:1px solid var(--linha);border-radius:10px;padding:10px;font:inherit;font-size:16px;color:inherit" placeholder="Ex.: Me ajudou a calcular os circuitos da minha casa">${limpaT(meu.texto || '')}</textarea></div>
       <div class="botoes"><button class="btn" id="mCanc">Cancelar</button><button class="btn primario" id="fOk">Enviar</button></div>`);
     const pinta = () => { el('fEst').innerHTML = `<button data-n="0" class="est0 ${n === 0 ? 'on' : ''}">0</button>` + [1, 2, 3, 4, 5].map(k => `<button data-n="${k}" class="${k <= n ? 'on' : ''}">★</button>`).join(''); el('fTxtN').textContent = `${n} de 5 estrela(s)`; el('fEst').querySelectorAll('button').forEach(b => b.onclick = () => { n = +b.dataset.n; pinta(); }); };
     pinta();
@@ -123,6 +127,31 @@
       db.collection('feedbacks').doc(usuario.uid).set({ estrelas: n, texto, nome, em: Date.now(), uid: usuario.uid })
         .then(() => { fecharModal(); aviso('Obrigado pela avaliação! ⭐'); return carregarFeed(); }).then(mostrarFeed)
         .catch(e => { el('fOk').disabled = false; console.warn('feed', e && e.code); aviso('Não deu pra enviar agora. Tente de novo mais tarde.'); });
+    };
+  }
+
+  // ---------- v52: apagar conta e dados (LGPD) ----------
+  function apagarConta() {
+    abrirModal(`<h2>🗑️ Apagar conta e dados</h2><div style="line-height:1.5;margin:6px 0 12px">Isso apaga <b>para sempre</b>: seus projetos na nuvem, sua avaliação, seus links de compartilhamento e a sua conta no EletroMaster. Não dá pra desfazer.</div>
+      <label style="display:flex;gap:8px;align-items:center;margin-bottom:12px;font-size:14px"><input type="checkbox" id="apLocal" checked> Apagar também os projetos deste aparelho</label>
+      <div class="campo"><label>Pra confirmar, digite APAGAR</label><input id="apTxt" type="text" autocomplete="off" autocapitalize="characters"></div>
+      <div class="botoes"><button class="btn" id="mCanc">Cancelar</button><button class="btn perigoso" id="apOk">Apagar tudo</button></div>`);
+    el('mCanc').onclick = fecharModal;
+    el('apOk').onclick = async () => {
+      if (el('apTxt').value.trim().toUpperCase() !== 'APAGAR') { aviso('Digite APAGAR pra confirmar.'); return; }
+      const local = el('apLocal').checked; el('apOk').disabled = true; el('apOk').textContent = 'Apagando…';
+      try {
+        const u = usuario, snap = await col().get(), lote = db.batch();
+        snap.forEach(d => lote.delete(d.ref));
+        lote.delete(db.collection('feedbacks').doc(u.uid));
+        await lote.commit();
+        await Promise.all(banco.projetos.filter(p => p.compId).map(p => comp().doc(p.compId).delete().catch(() => { })));
+        if (local) { banco.projetos = []; banco.apagados = []; delete banco.bancada; salvarLocal(); }
+        else { banco.projetos.forEach(p => { delete p.compId; delete p.compChave; }); salvarLocal(); }
+        try { await u.delete(); }
+        catch (e) { if (e && e.code === 'auth/requires-recent-login') { await u.reauthenticateWithPopup(new firebase.auth.GoogleAuthProvider()); await u.delete(); } else throw e; }
+        fecharModal(); aviso('Conta e dados apagados.'); if (typeof renderLista === 'function') renderLista();
+      } catch (e) { console.warn('apagar', e && e.code); el('apOk').disabled = false; el('apOk').textContent = 'Apagar tudo'; aviso('Não consegui terminar agora. Tente de novo (no Safari) ou escreva pra rique.hrg2008@gmail.com.'); }
     };
   }
 

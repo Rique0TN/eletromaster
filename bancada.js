@@ -9,14 +9,19 @@
     caixa: { n: '📦 Caixa 4x2', w: .055, h: .105 },
     tomada: { n: '🔌 Tomada', w: .08, h: .125 },
     inter: { n: '🔘 Interruptor', w: .08, h: .125 },
+    par: { n: '🔀 Interruptor paralelo', w: .08, h: .125 },
+    tom20: { n: '🔴 Tomada 20 A', w: .08, h: .125 },
     luz: { n: '💡 Luminária', w: .14, h: .14 },
     qdc: { n: '🗄️ Quadro 12 mód.', w: .3, h: .36 },
   };
   const DISJ = [
     ['c10', '1P C10', 1, 'Iluminação', 'C10', '1P'], ['c16', '1P C16', 1, 'Tomadas', 'C16', '1P'], ['c20', '1P C20', 1, 'Tomadas cozinha', 'C20', '1P'],
-    ['c25', '2P C25', 2, 'TUE 220 V', 'C25', '2P'], ['c32', '2P C32', 2, 'Chuveiro', 'C32', '2P'], ['g63', '2P 63 A', 2, 'Geral', '63 A', 'GERAL'], ['dr', 'DR 40 A 30 mA', 2, 'Proteção pessoas', 'DR', '30 mA'], ['dps', 'DPS 275 V', 1, 'Surtos', 'DPS', '275V']
+    ['c25', '2P C25', 2, 'TUE 220 V', 'C25', '2P'], ['c32', '2P C32', 2, 'Chuveiro', 'C32', '2P'], ['g63', '2P 63 A', 2, 'Geral', '63 A', 'GERAL'], ['c40', '2P C40', 2, 'Chuveiro 7500 W', 'C40', '2P'], ['t32', '3P C32', 3, 'Trifásico', 'C32', '3P'],
+    ['dr', 'DR 2P 40 A 30 mA', 2, 'Proteção pessoas', 'DR', '30 mA'], ['dr25', 'DR 2P 25 A 30 mA', 2, 'Banheiro/cozinha', 'DR 25', '30 mA'], ['dr4', 'DR 4P 40 A 30 mA', 4, 'Trifásico', 'DR 4P', '30 mA'],
+    ['idr', 'IDR 2P 40 A 30 mA', 2, 'DR + disjuntor', 'IDR', '30 mA'], ['dps', 'DPS 275 V', 1, 'Surtos', 'DPS', '275V']
   ];
   const FIOS = { F: ['Fase', 0x1b1b1b, 'preto'], N: ['Neutro', 0x2f7bff, 'azul-claro'], T: ['Terra', 0x2fb84a, 'verde-amarelo'], R: ['Retorno', 0xf2c31b, 'amarelo'] };
+  const DRK = ['dr', 'dr25', 'dr4', 'idr'], CIRC = ['c10', 'c16', 'c20', 'c25', 'c32', 'c40', 't32', 'idr'];
   let THREE, cena, cam, rend, ray, cont, dados, alvo, ferr = 'mover', sub = 'c10', fioS = 2.5, fioF = 'F', primeiro = null, sujo = true, aberto = false;
   const orb = { th: 0.55, ph: 1.25, r: 3.4, alvo: [-0.6, 1.3, 0.8] };
   const grp = {};
@@ -59,8 +64,8 @@
   function texTomada(tipo) {
     const c = document.createElement('canvas'); c.width = 80; c.height = 125; const g = c.getContext('2d');
     g.fillStyle = '#f7f7f4'; g.fillRect(0, 0, 80, 125); g.strokeStyle = '#ddd'; g.strokeRect(2, 2, 76, 121);
-    if (tipo === 'tomada') { g.fillStyle = '#e9e9e4'; g.beginPath(); g.arc(40, 62, 24, 0, 7); g.fill(); g.fillStyle = '#333'; [[30, 58], [50, 58], [40, 74]].forEach(([x, y]) => { g.beginPath(); g.arc(x, y, 4, 0, 7); g.fill(); }); }
-    else { g.fillStyle = '#ececea'; g.fillRect(24, 28, 32, 68); g.strokeStyle = '#bbb'; g.strokeRect(24, 28, 32, 68); g.fillStyle = '#c33'; g.fillRect(36, 34, 8, 4); }
+    if (tipo === 'tomada' || tipo === 'tom20') { if (tipo === 'tom20') { g.fillStyle = '#c62828'; g.font = 'bold 13px sans-serif'; g.textAlign = 'center'; g.fillText('20 A', 40, 112); } g.fillStyle = '#e9e9e4'; g.beginPath(); g.arc(40, 62, 24, 0, 7); g.fill(); g.fillStyle = '#333'; [[30, 58], [50, 58], [40, 74]].forEach(([x, y]) => { g.beginPath(); g.arc(x, y, 4, 0, 7); g.fill(); }); }
+    else { if (tipo === 'par') { g.fillStyle = '#555'; g.font = 'bold 11px sans-serif'; g.textAlign = 'center'; g.fillText('PARALELO', 40, 115); } g.fillStyle = '#ececea'; g.fillRect(24, 28, 32, 68); g.strokeStyle = '#bbb'; g.strokeRect(24, 28, 32, 68); g.fillStyle = '#c33'; g.fillRect(36, 34, 8, 4); }
     return new THREE.CanvasTexture(c);
   }
 
@@ -87,10 +92,10 @@
     const d = PECAS[p.t], g = new THREE.Group(); g.userData.pid = p.id;
     const sel = primeiro === p.id;
     if (p.t === 'caixa') { const m = new THREE.Mesh(new THREE.BoxGeometry(d.w, d.h, 0.012), new THREE.MeshLambertMaterial({ color: sel ? 0xffc531 : 0xd9601a })); m.position.z = 0.006; g.add(m); const fu = new THREE.Mesh(new THREE.BoxGeometry(d.w * .8, d.h * .85, 0.004), new THREE.MeshLambertMaterial({ color: 0x5a2a10 })); fu.position.z = 0.013; g.add(fu); }
-    else if (p.t === 'tomada' || p.t === 'inter') {
+    else if (['tomada', 'tom20', 'inter', 'par'].includes(p.t)) {
       const m = new THREE.Mesh(new THREE.BoxGeometry(d.w, d.h, 0.012), [0, 0, 0, 0].map(() => new THREE.MeshLambertMaterial({ color: 0xe8e8e2 })).concat([new THREE.MeshLambertMaterial({ map: texTomada(p.t), emissive: sel ? 0x664400 : 0 }), new THREE.MeshLambertMaterial({ color: 0xe8e8e2 })]));
       m.position.z = 0.014; g.add(m);
-      if (p.t === 'inter') { const tc = new THREE.Mesh(new THREE.BoxGeometry(0.028, 0.05, 0.008), new THREE.MeshLambertMaterial({ color: 0xffffff })); tc.position.set(0, 0, 0.024); tc.rotation.x = p.on ? -0.25 : 0.25; g.add(tc); }
+      if (p.t === 'inter' || p.t === 'par') { const tc = new THREE.Mesh(new THREE.BoxGeometry(0.028, 0.05, 0.008), new THREE.MeshLambertMaterial({ color: 0xffffff })); tc.position.set(0, 0, 0.024); tc.rotation.x = p.on ? -0.25 : 0.25; g.add(tc); }
     }
     else if (p.t === 'luz') {
       const base = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.02, 24), new THREE.MeshLambertMaterial({ color: sel ? 0xffc531 : 0xd9c9b0 })); base.rotation.x = Math.PI / 2; base.position.z = 0.01; g.add(base);
@@ -104,6 +109,7 @@
       const tr = new THREE.Mesh(new THREE.BoxGeometry(d.w, d.h, 0.004), fundo); tr.position.z = 0.002; g.add(tr);
       [[0, d.h / 2, d.w, 0.012], [0, -d.h / 2, d.w, 0.012], [d.w / 2, 0, 0.012, d.h], [-d.w / 2, 0, 0.012, d.h]].forEach(([x, y, w, h]) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.09), cor); b.position.set(x, y, 0.045); g.add(b); });
       const din = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.035, 0.008), new THREE.MeshLambertMaterial({ color: 0xd8dde3 })); din.position.set(0, 0, 0.012); g.add(din);
+      [[-0.07, 0x2f7bff, 'N'], [0.07, 0x2fb84a, 'T']].forEach(([x, c]) => { const bar = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.014, 0.012), new THREE.MeshLambertMaterial({ color: 0xc9a227 })); bar.position.set(x, -0.13, 0.015); g.add(bar); const base = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.02, 0.006), new THREE.MeshLambertMaterial({ color: c })); base.position.set(x, -0.13, 0.006); g.add(base); for (let k = 0; k < 6; k++) { const pa = new THREE.Mesh(new THREE.CylinderGeometry(0.0035, 0.0035, 0.008, 8), new THREE.MeshLambertMaterial({ color: 0x888888 })); pa.rotation.x = Math.PI / 2; pa.position.set(x - 0.035 + k * 0.014, -0.13, 0.023); g.add(pa); } });
       const et = new THREE.Mesh(new THREE.PlaneGeometry(0.07, 0.04), new THREE.MeshBasicMaterial({ map: texRotulo('QDC', '12 mód.', '#fff') })); et.position.set(-0.09, 0.13, 0.006); g.add(et);
       dados.pecas.filter(b => b.t === 'disj' && b.q === p.id).forEach(b => g.add(malhaDisj(b)));
     }
@@ -124,12 +130,16 @@
     const q = dados.pecas.find(p => p.t === 'qdc'); if (!q) return false;
     const db = dados.pecas.filter(b => b.t === 'disj' && b.q === q.id);
     const geral = db.find(b => b.k === 'g63'); if (!geral || !geral.on) return false;
-    if (!db.some(b => b.on && (b.k === 'c10' || b.k === 'c16' || b.k === 'c20'))) return false;
+    if (db.some(b => DRK.includes(b.k) && b.k !== 'idr' && !b.on)) return false; // DR desarmado corta tudo depois dele
+    if (!db.some(b => b.on && ['c10', 'c16', 'c20', 'idr'].includes(b.k))) return false;
     const liga = (a, b, f) => dados.fios.some(x => x.f === f && ((x.a === a && x.b === b) || (x.a === b && x.b === a)));
     const temN = dados.fios.some(x => x.f === 'N' && (x.a === l.id || x.b === l.id));
     if (!temN) return false;
     if (liga(q.id, l.id, 'F')) return true;
-    return dados.pecas.some(i => i.t === 'inter' && i.on && liga(q.id, i.id, 'F') && liga(i.id, l.id, 'R'));
+    if (dados.pecas.some(i => i.t === 'inter' && i.on && liga(q.id, i.id, 'F') && liga(i.id, l.id, 'R'))) return true;
+    // paralelo (three-way): F no 1º, travessas (R) entre os dois, retorno do 2º pra lâmpada; acende quando as teclas estão na mesma posição
+    const ps = dados.pecas.filter(i => i.t === 'par');
+    return ps.some(a => liga(q.id, a.id, 'F') && ps.some(b => b !== a && liga(a.id, b.id, 'R') && liga(b.id, l.id, 'R') && !!a.on === !!b.on));
   }
 
   function redesenhar() {
@@ -181,8 +191,14 @@
   function tocar(x, y) {
     const hp = acertar(x, y, grp.pick), pid = hp && pidDe(hp.object), p = pid && peca(pid);
     if (ferr === 'mover') {
-      if (p && (p.t === 'disj' || p.t === 'inter')) { p.on = !p.on; som(); salvarB(); redesenhar(); dica(p.t === 'disj' ? `${nomeDisj(p)} ${p.on ? 'LIGADO' : 'DESLIGADO'}` : `Interruptor ${p.on ? 'ligado' : 'desligado'}`); }
+      if (p && (p.t === 'disj' || p.t === 'inter' || p.t === 'par')) { p.on = !p.on; som(); salvarB(); redesenhar(); dica(p.t === 'disj' ? `${nomeDisj(p)} ${p.on ? 'LIGADO' : 'DESLIGADO'}` : `Interruptor ${p.on ? 'ligado' : 'desligado'}`); }
       return;
+    }
+    if (ferr === 'testar') {
+      if (!p || p.t !== 'disj') { dica('Toque num DR, IDR ou DPS no quadro.'); return; }
+      if (DRK.includes(p.k)) { if (!p.on) { dica('Esse DR já está desligado. Ligue em ✋ Mexer e teste de novo.'); return; } p.on = false; som(); salvarB(); redesenhar(); dica('🧪 Botão T apertado: simulou fuga de 30 mA e o DR desarmou. Teste assim uma vez por mês.'); return; }
+      if (p.k === 'dps') { dica('O DPS não tem teste: confira a janelinha. Verde = ok, vermelho = trocar.'); return; }
+      dica('Disjuntor comum não tem botão de teste. Só o DR e o IDR.'); return;
     }
     if (ferr === 'remover') {
       if (!p) return; const ids = [p.id, ...dados.pecas.filter(b => b.q === p.id).map(b => b.id)];
@@ -209,9 +225,9 @@
     }
     const pos = naParede(x, y); if (!pos) return;
     if (ferr === 'qdc' && dados.pecas.some(z => z.t === 'qdc')) { dica('Já tem um quadro. Use ✋ pra arrastar.'); return; }
-    if ((ferr === 'tomada' || ferr === 'inter')) { const cx = dados.pecas.find(z => z.t === 'caixa' && z.w === pos.w && Math.abs(z.u - pos.u) < 0.12 && Math.abs(z.y - pos.y) < 0.12); if (cx) { pos.u = cx.u; pos.y = cx.y; } else dica('⚠️ Tomada e interruptor vão em cima de uma caixa 4x2.'); }
+    if (['tomada', 'tom20', 'inter', 'par'].includes(ferr)) { const cx = dados.pecas.find(z => z.t === 'caixa' && z.w === pos.w && Math.abs(z.u - pos.u) < 0.12 && Math.abs(z.y - pos.y) < 0.12); if (cx) { pos.u = cx.u; pos.y = cx.y; } else dica('⚠️ Tomada e interruptor vão em cima de uma caixa 4x2.'); }
     dados.pecas.push({ id: id(), t: ferr, ...pos, on: false }); som(); salvarB(); redesenhar();
-    if (ferr === 'caixa' || ferr === 'tomada' || ferr === 'inter') dica(`${PECAS[ferr].n} a ${f2(pos.y)} m do chão`);
+    if (['caixa', 'tomada', 'tom20', 'inter', 'par'].includes(ferr)) dica(`${PECAS[ferr].n} a ${f2(pos.y)} m do chão`);
   }
   const nomeDisj = b => (DISJ.find(z => z[0] === b.k) || [0, ''])[1];
   function som() { try { navigator.vibrate && navigator.vibrate(12); } catch (e) { } }
@@ -249,7 +265,7 @@
   // ---------- conferir (NBR 5410, com palavras próprias) ----------
   function conferir() {
     const q = dados.pecas.find(p => p.t === 'qdc'), db = q ? dados.pecas.filter(b => b.t === 'disj' && b.q === q.id) : [];
-    const pontos = dados.pecas.filter(p => ['tomada', 'inter', 'luz'].includes(p.t));
+    const pontos = dados.pecas.filter(p => ['tomada', 'tom20', 'inter', 'par', 'luz'].includes(p.t));
     const fiosDe = p => dados.fios.filter(x => x.a === p.id || x.b === p.id);
     const temDuto = p => dados.dutos.some(d => d.a === p.id || d.b === p.id);
     const r = [];
@@ -257,20 +273,24 @@
     it(!!q, 'Quadro de distribuição', 'Os circuitos saem de um quadro de distribuição, em local de fácil acesso, com os dispositivos de proteção de cada circuito.', q ? 'Tem quadro na parede.' : 'Não tem quadro.');
     const g = db.find(b => b.k === 'g63');
     it(!!g, 'Disjuntor geral', 'A entrada do quadro precisa de um dispositivo que desligue a instalação toda (seccionamento geral).', g ? 'Tem o 2P 63 A como geral.' : 'Falta um geral (2P) no quadro.');
-    const dr = db.some(b => b.k === 'dr');
-    it(dr, 'DR de 30 mA', 'DR de alta sensibilidade (até 30 mA) é obrigatório nos circuitos de banheiro, cozinha, área de serviço, áreas externas e tomadas que podem alimentar aparelhos fora de casa.', dr ? 'Tem DR 30 mA no quadro.' : 'Sem DR: a pessoa não fica protegida contra choque.');
+    const dr = db.some(b => DRK.includes(b.k));
+    it(dr, 'DR de 30 mA', 'DR de alta sensibilidade (até 30 mA) é obrigatório nos circuitos de banheiro, cozinha, área de serviço, áreas externas e tomadas que podem alimentar aparelhos fora de casa.', dr ? 'Tem DR/IDR 30 mA no quadro. Use 🧪 Testar pra ver ele desarmar.' : 'Sem DR: a pessoa não fica protegida contra choque.');
     const dps = db.some(b => b.k === 'dps');
     it(dps, 'DPS', 'Instalação alimentada por rede aérea pede DPS no quadro pra proteger contra surtos (raios, manobras da rede).', dps ? 'Tem DPS.' : 'Sem DPS (recomendado em Salvador, rede aérea da Coelba).');
-    const nCirc = db.filter(b => ['c10', 'c16', 'c20', 'c25', 'c32'].includes(b.k)).length;
+    const nCirc = db.filter(b => CIRC.includes(b.k)).length;
     it(nCirc >= 2, 'Luz e tomadas separadas', 'Iluminação e tomadas ficam em circuitos diferentes, cada um com seu disjuntor.', `${nCirc} disjuntor(es) de circuito.`);
     const semDuto = pontos.filter(p => !temDuto(p));
     it(pontos.length && !semDuto.length, 'Fios dentro de eletroduto', 'Fio com só a isolação (cabo comum de 750 V) precisa ir dentro de eletroduto ou outro conduto fechado, nunca solto na parede.', pontos.length ? (semDuto.length ? `${semDuto.length} ponto(s) sem eletroduto.` : 'Todos os pontos têm eletroduto.') : 'Nenhum ponto colocado.');
-    const tom = dados.pecas.filter(p => p.t === 'tomada'), tomRuim = tom.filter(p => { const f = fiosDe(p).map(x => x.f); return !(f.includes('F') && f.includes('N') && f.includes('T')); });
+    const tom = dados.pecas.filter(p => p.t === 'tomada' || p.t === 'tom20'), tomRuim = tom.filter(p => { const f = fiosDe(p).map(x => x.f); return !(f.includes('F') && f.includes('N') && f.includes('T')); });
     it(tom.length && !tomRuim.length, 'Tomada com fase, neutro e terra', 'Toda tomada precisa do condutor de proteção (terra) ligado ao pino central, além de fase e neutro.', tom.length ? (tomRuim.length ? `${tomRuim.length} tomada(s) sem F, N e T.` : 'Todas as tomadas com F, N e T.') : 'Nenhuma tomada.');
-    const fino = dados.fios.filter(x => { const a = peca(x.a), b = peca(x.b); const ehTom = (a && a.t === 'tomada') || (b && b.t === 'tomada'); return x.s < (ehTom ? 2.5 : 1.5); });
+    const fino = dados.fios.filter(x => { const a = peca(x.a), b = peca(x.b); const ehTom = [a, b].some(z => z && (z.t === 'tomada' || z.t === 'tom20')); return x.s < (ehTom ? 2.5 : 1.5); });
     it(dados.fios.length && !fino.length, 'Bitola mínima', 'Seção mínima de cobre: 1,5 mm² pra iluminação e 2,5 mm² pra tomadas.', dados.fios.length ? (fino.length ? `${fino.length} trecho(s) com fio fino demais.` : 'Bitolas certas.') : 'Nenhum fio passado.');
-    const inter = dados.pecas.filter(p => p.t === 'inter'), interOk = inter.every(p => { const f = fiosDe(p).map(x => x.f); return f.includes('F') && f.includes('R') && !f.includes('N'); });
+    const inter = dados.pecas.filter(p => p.t === 'inter' || p.t === 'par'), interOk = inter.every(p => { const f = fiosDe(p).map(x => x.f); return f.includes('F') && f.includes('R') && !f.includes('N'); });
     it(inter.length && interOk, 'Interruptor corta a fase', 'O interruptor interrompe a fase (vai fase e volta retorno pra lâmpada); o neutro vai direto pra lâmpada.', inter.length ? (interOk ? 'Interruptor com fase e retorno.' : 'Confira: interruptor precisa de F e R, sem neutro.') : 'Nenhum interruptor.');
+    const t20 = dados.pecas.filter(p => p.t === 'tom20'), t20f = t20.filter(p => dados.fios.some(x => (x.a === p.id || x.b === p.id) && x.s < 2.5));
+    if (t20.length) it(!t20f.length, 'Tomada de 20 A', 'Tomada de 20 A é pra aparelho de maior potência (micro-ondas, air fryer): fio de no mínimo 2,5 mm² e disjuntor compatível com o fio.', t20f.length ? `${t20f.length} tomada(s) 20 A com fio fino.` : 'Tomadas de 20 A com fio certo.');
+    const nT = dados.fios.filter(x => x.f === 'T').length;
+    it(!tom.length || nT > 0, 'Barramento de terra', 'Todo terra das tomadas volta pro barramento de terra (PE) do quadro, ligado ao aterramento da casa.', nT ? `${nT} fio(s) terra passados.` : 'Nenhum fio terra ainda.');
     it(true, 'Cores dos fios', 'Neutro em azul-claro e terra em verde-amarelo (ou verde). Fase e retorno em outras cores.', 'No simulador as cores já seguem isso: fase preto, neutro azul-claro, terra verde, retorno amarelo.');
     const luzOn = dados.pecas.some(p => p.t === 'luz' && energizada(p));
     const ok = r.filter(x => x.includes('✅')).length;
@@ -280,7 +300,7 @@
 
   // ---------- interface ----------
   function barraFerr() {
-    const fs = [['mover', '✋', 'Mexer'], ['caixa', '📦', 'Caixa'], ['tomada', '🔌', 'Tomada'], ['inter', '🔘', 'Interrup.'], ['luz', '💡', 'Luminária'], ['qdc', '🗄️', 'Quadro'], ['disj', '⚡', 'Disjuntor'], ['duto', '〰️', 'Eletroduto'], ['fio', '🧵', 'Fio'], ['remover', '🗑️', 'Remover']];
+    const fs = [['mover', '✋', 'Mexer'], ['caixa', '📦', 'Caixa'], ['tomada', '🔌', 'Tomada'], ['inter', '🔘', 'Interrup.'], ['par', '🔀', 'Paralelo'], ['tom20', '🔴', 'Tom. 20 A'], ['luz', '💡', 'Luminária'], ['qdc', '🗄️', 'Quadro'], ['disj', '⚡', 'Disjuntor'], ['duto', '〰️', 'Eletroduto'], ['fio', '🧵', 'Fio'], ['testar', '🧪', 'Testar DR'], ['remover', '🗑️', 'Remover']];
     const b = cont.querySelector('#bcFerr');
     b.innerHTML = fs.map(([k, i, n]) => `<button data-f="${k}" class="${ferr === k ? 'on' : ''}"><span>${i}</span>${n}</button>`).join('');
     b.querySelectorAll('button').forEach(x => x.onclick = () => { ferr = x.dataset.f; primeiro = null; barraFerr(); redesenhar(); dicaFerr(); });
@@ -294,7 +314,7 @@
     s.querySelectorAll('[data-c]').forEach(x => x.onclick = () => { fioF = x.dataset.c; barraFerr(); });
   }
   function dicaFerr() {
-    dica({ mover: 'Arraste peças pela parede. Toque num disjuntor ou interruptor pra ligar/desligar. Arraste o vazio pra girar, pinça pro zoom.', caixa: 'Toque na parede pra embutir a caixa 4x2.', tomada: 'Toque numa caixa pra pôr a tomada.', inter: 'Toque numa caixa pra pôr o interruptor.', luz: 'Toque na parede (no alto) pra pôr a luminária.', qdc: 'Toque na parede pra embutir o quadro.', disj: 'Escolha o disjuntor e toque no quadro: ele encaixa no trilho.', duto: 'Toque numa ponta e depois na outra pra passar o eletroduto.', fio: 'Escolha bitola e função, toque numa ponta e depois na outra.', remover: 'Toque na peça pra tirar.' }[ferr]);
+    dica({ mover: 'Arraste peças pela parede. Toque num disjuntor ou interruptor pra ligar/desligar. Arraste o vazio pra girar, pinça pro zoom.', caixa: 'Toque na parede pra embutir a caixa 4x2.', tomada: 'Toque numa caixa pra pôr a tomada.', inter: 'Toque numa caixa pra pôr o interruptor.', luz: 'Toque na parede (no alto) pra pôr a luminária.', qdc: 'Toque na parede pra embutir o quadro.', disj: 'Escolha o disjuntor e toque no quadro: ele encaixa no trilho.', duto: 'Toque numa ponta e depois na outra pra passar o eletroduto.', fio: 'Escolha bitola e função, toque numa ponta e depois na outra.', remover: 'Toque na peça pra tirar.', par: 'Toque numa caixa. Use 2 paralelos pra acender a mesma luz de dois lugares (escada, corredor).', tom20: 'Toque numa caixa pra pôr a tomada de 20 A.', testar: 'Toque num DR ou IDR pra apertar o botão de teste.' }[ferr]);
   }
   window.abrirBancada = function () {
     alvo = (typeof proj !== 'undefined' && proj) ? proj : banco;

@@ -1655,7 +1655,8 @@ const TUTO = [
   ['📊', '6. Veja os cálculos', 'Em <b>☰ Cômodos</b> você abre <b>📊 Demanda</b>, <b>🔀 Circuitos</b> (fio, disjuntor, queda de tensão, DR), <b>📋 Quadro de cargas</b> e, dentro dele, o <b>⚡ Unifilar</b>, a <b>🧾 Lista de materiais</b>, o <b>📄 Relatório PDF</b> com tudo junto e o <b>✅ Inspeção e testes</b> (checklist da NBR 5410 antes de ligar).'],
   ['❓', '7. Entenda o porquê', 'O botão <b>❓ Por que esses valores?</b> mostra o que a norma diz e a conta passo a passo. O <b>📘 Livro de normas</b> no topo mostra quais regras estão sendo usadas, e o <b>🎓 Treinar</b> faz perguntas com o seu próprio projeto.'],
   ['👁', '8. Deixe a tela limpa', 'O <b>👁</b> esconde medidas, nomes, cargas, tomadas ou portas. <b>▾ Ocultar</b> recolhe o painel, e tocar de novo no modo ativo (Selecionar, Desenhar, Pontos) fecha tudo e deixa a planta livre. <b>⤢</b> centraliza a planta, <b>↶ ↷</b> desfazem, <b>📝</b> guarda notas e <b>‹</b> volta pros projetos.'],
-  ['🧰', 'Bancada 3D', 'Na tela inicial ou em <b>☰ Cômodos</b>, abra a <b>🧰 Bancada 3D</b>: embuta caixas e o quadro na parede de tijolo, encaixe disjuntores no trilho, passe eletroduto e fio (com contador de metros), ligue o geral e o interruptor pra acender a lâmpada e toque em <b>✅ Conferir</b> pra ver o que a NBR 5410 pede.'],
+  ['🧰', 'Bancada 3D', 'Na tela inicial ou em <b>☰ Cômodos</b>, abra a <b>🧰 Bancada 3D</b>: embuta caixas e o quadro na parede de tijolo, encaixe disjuntores no trilho, passe eletroduto e fio (com contador de metros), ligue o geral e o interruptor pra acender a lâmpada (ou use 2 <b>🔀 paralelos</b>), aperte o <b>🧪 Testar DR</b> pra ver o DR desarmar e toque em <b>✅ Conferir</b> pra ver o que a NBR 5410 pede.'],
+  ['🔒', 'Seus dados', 'Na sua foto (canto de cima) ficam os <b>Termos de Uso</b>, a <b>Privacidade</b> e o botão <b>🗑️ Apagar conta e dados</b>, que apaga tudo da nuvem.'],
   ['⭐', 'Dê sua nota', 'Na tela inicial, em <b>⭐ Avaliar</b>, dê de 0 a 5 estrelas e deixe um comentário. Os comentários aparecem na tela de entrada.'],
   ['⚠️', 'Importante', 'O EletroMaster é ferramenta de apoio. Projeto oficial precisa de profissional habilitado e ART. Bom trabalho!']
 ];
@@ -1672,7 +1673,7 @@ function tutorial(i = 0) {
 $('#btnTutorial').onclick = () => tutorial(0);
 $('#btnTreinoHome').onclick = treinar;
 $('#btnBancadaHome').onclick = () => window.abrirBancada && abrirBancada(); // v51: bancada 3D // v50: treino direto da tela inicial
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js?v=51').catch(() => {});
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js?v=52').catch(() => {});
 
 // ---------- exportar imagem (PNG) da planta ----------
 function exportarImagem() {
