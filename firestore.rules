@@ -1,0 +1,35 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /feedbacks/{uid} {
+      allow read: if true;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['estrelas', 'texto', 'nome', 'em', 'uid'])
+        && request.resource.data.uid == uid
+        && request.resource.data.estrelas is int
+        && request.resource.data.estrelas >= 0 && request.resource.data.estrelas <= 5
+        && request.resource.data.texto is string && request.resource.data.texto.size() <= 200
+        && request.resource.data.nome is string && request.resource.data.nome.size() <= 40
+        && request.resource.data.em is int;
+      allow delete: if request.auth != null && request.auth.uid == uid;
+    }
+    match /usuarios/{uid}/projetos/{pid} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+    match /compart/{sid} {
+      allow get: if true;
+      allow list: if request.auth != null && request.auth.token.email in resource.data.editores;
+      allow create: if request.auth != null && request.resource.data.dono == request.auth.uid;
+      allow update: if request.auth != null && (resource.data.dono == request.auth.uid || ((request.auth.token.email in resource.data.editores || exists(/databases/$(database)/documents/compart/$(sid)/entradas/$(request.auth.token.email))) && request.resource.data.dono == resource.data.dono && request.resource.data.editores == resource.data.editores));
+      allow delete: if request.auth != null && resource.data.dono == request.auth.uid;
+      match /chaves/{k} {
+        allow create, delete: if request.auth != null && get(/databases/$(database)/documents/compart/$(sid)).data.dono == request.auth.uid;
+      }
+      match /entradas/{em} {
+        allow create: if request.auth != null && request.auth.token.email == em && exists(/databases/$(database)/documents/compart/$(sid)/chaves/$(request.resource.data.chave));
+        allow read: if request.auth != null && (request.auth.token.email == em || get(/databases/$(database)/documents/compart/$(sid)).data.dono == request.auth.uid);
+        allow delete: if request.auth != null && get(/databases/$(database)/documents/compart/$(sid)).data.dono == request.auth.uid;
+      }
+    }
+  }
+}
