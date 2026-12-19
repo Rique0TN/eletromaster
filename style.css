@@ -155,3 +155,26 @@ html,body{touch-action:manipulation}
 .estrelas .est0{font-size:15px;border:1px solid var(--linha);border-radius:8px;padding:4px 9px;align-self:center;margin-right:6px;color:var(--suave)}
 .estrelas .est0.on{background:#3b2a2a;color:#ff9d9d;border-color:#ff5d5d}
 .lobby{padding-bottom:calc(110px + env(safe-area-inset-bottom))}
+
+/* v51: bancada 3D */
+.linha-home{grid-template-columns:1fr 1fr 1fr}
+.linha-home .btn{flex-direction:column;gap:2px;font-size:13px}
+.linha-home #btnBancadaHome{background:#7a3b0f;border-color:#e86a1c;color:#fff}
+#bancada{position:fixed;inset:0;z-index:115;background:#0d1626;display:flex;flex-direction:column}
+.bc-topo{display:flex;align-items:center;gap:8px;padding:calc(env(safe-area-inset-top) + 8px) 10px 8px;background:#0b1424;border-bottom:1px solid var(--linha)}
+.bc-tit{flex:1;text-align:center;font-weight:700;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bc-cont{font-size:12px;color:var(--suave);text-align:center;padding:5px 8px;background:#0b1424}
+.bc-cont b{color:var(--amarelo)}
+.bc-cv{position:relative;flex:1;min-height:0}
+.bc-cv canvas{width:100%;height:100%;display:block;touch-action:none}
+.bc-dica{position:absolute;left:50%;top:10px;transform:translateX(-50%);max-width:92%;background:rgba(11,20,36,.88);border:1px solid var(--linha);border-radius:16px;padding:7px 12px;font-size:13px;text-align:center;pointer-events:none;transition:opacity .4s;opacity:0}
+.bc-carr{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--suave)}
+.bc-sub{display:flex;gap:6px;overflow-x:auto;padding:6px 8px;background:#0b1424;border-top:1px solid var(--linha);-webkit-overflow-scrolling:touch}
+.bc-sub button{flex:none;border:1px solid var(--linha);background:var(--card);color:inherit;border-radius:14px;padding:6px 10px;font-size:12.5px;display:flex;align-items:center;gap:5px}
+.bc-sub button.on{background:#1d4ed8;border-color:#1d4ed8;color:#fff}
+.bc-sub i{width:12px;height:12px;border-radius:50%;display:inline-block;border:1px solid #fff5}
+.bc-ferr{display:flex;overflow-x:auto;background:#0b1424;border-top:1px solid var(--linha);padding-bottom:env(safe-area-inset-bottom);-webkit-overflow-scrolling:touch}
+.bc-ferr button{flex:none;min-width:66px;background:none;border:0;color:var(--suave);font-size:11px;padding:7px 4px 9px;display:flex;flex-direction:column;align-items:center;gap:2px}
+.bc-ferr button span{font-size:20px}
+.bc-ferr button.on{color:var(--azul);background:#13233b}
+.bc-it{padding:8px 0;border-bottom:1px solid var(--linha);font-size:13.5px}.bc-it .exp-norma,.bc-it .exp-aplic{margin-top:5px;font-size:13px}

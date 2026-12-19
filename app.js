@@ -986,8 +986,8 @@ $('#btnComodos').onclick = () => {
     <table><tr><th>Nome</th><th>Tipo</th><th class="n">Área (m²)</th><th class="n">Perím. (m)</th><th class="n">Luz (VA)</th><th class="n">TUG</th><th class="n">TUG (VA)</th><th class="n">TUE (VA)</th></tr>${linhas}
     <tr class="total"><td>Total</td><td>${proj.comodos.length} cômodo(s)</td><td class="n">${fmt(ta)}</td><td class="n">—</td><td class="n">${tv}</td><td class="n">${tn}</td><td class="n">${tt}</td><td class="n">${te}</td></tr></table>
     <details class="nota-tab"><summary>ℹ️ Como esses valores são calculados</summary><p class="aviso" style="margin-top:6px">Luz: mínimo pela NBR 5410 (1 ponto no teto por cômodo; 100 VA até 6 m², +60 VA a cada 4 m² inteiros). TUG: mínimo da NBR 5410 – máximo recomendado pelo app; VA calculado com o mínimo (600 VA nas 3 primeiras de cozinha, copa, área de serviço e banheiro; 100 VA nas demais). TUE: potência do aparelho; acima de 10 A na tensão do projeto (${tensao()} V), circuito exclusivo. Ferramenta de apoio: confira com profissional habilitado.</p></details>
-    <div class="grade-bt"><button class="btn" id="mTr"><span>🎓</span>Treinar</button><button class="btn" id="mDem"><span>📊</span>Demanda</button><button class="btn" id="mCirc"><span>🔀</span>Circuitos</button><button class="btn" id="mQd"><span>📋</span>Quadro de cargas</button><button class="btn" id="mMat"><span>🧾</span>Materiais</button><button class="btn" id="mRel"><span>📄</span>Relatório PDF</button><button class="btn" id="mInsp"><span>✅</span>Inspeção e testes</button><button class="btn" id="mImg"><span>📷</span>Imagem da planta</button><button class="btn" id="mCanc"><span>✕</span>Fechar</button></div>`);
-  $('#mCanc').onclick = fecharModal; $('#mDem').onclick = mostrarDemanda; $('#mCirc').onclick = mostrarCircuitos; $('#mQd').onclick = mostrarQuadro; $('#mMat').onclick = mostrarMateriais; $('#mRel').onclick = mostrarRelatorio; $('#mTr').onclick = treinar; $('#mInsp').onclick = mostrarInspecao; $('#mImg').onclick = () => { fecharModal(); exportarImagem(); };
+    <div class="grade-bt"><button class="btn" id="mTr"><span>🎓</span>Treinar</button><button class="btn" id="mDem"><span>📊</span>Demanda</button><button class="btn" id="mCirc"><span>🔀</span>Circuitos</button><button class="btn" id="mQd"><span>📋</span>Quadro de cargas</button><button class="btn" id="mMat"><span>🧾</span>Materiais</button><button class="btn" id="mRel"><span>📄</span>Relatório PDF</button><button class="btn" id="mInsp"><span>✅</span>Inspeção e testes</button><button class="btn" id="mImg"><span>📷</span>Imagem da planta</button><button class="btn" id="mBanc"><span>🧰</span>Bancada 3D</button><button class="btn" id="mCanc" style="grid-column:1/-1;min-height:40px">Fechar</button></div>`);
+  $('#mCanc').onclick = fecharModal; $('#mDem').onclick = mostrarDemanda; $('#mCirc').onclick = mostrarCircuitos; $('#mQd').onclick = mostrarQuadro; $('#mMat').onclick = mostrarMateriais; $('#mRel').onclick = mostrarRelatorio; $('#mTr').onclick = treinar; $('#mInsp').onclick = mostrarInspecao; $('#mBanc').onclick = () => { fecharModal(); window.abrirBancada && abrirBancada(); }; $('#mImg').onclick = () => { fecharModal(); exportarImagem(); };
   $('#modalConteudo').querySelectorAll('tr[data-id]').forEach(tr => tr.onclick = () => { fecharModal(); definirModo('selecionar'); sel = { comodo: tr.dataset.id, parede: null }; render(); });
 };
 
@@ -1655,6 +1655,7 @@ const TUTO = [
   ['📊', '6. Veja os cálculos', 'Em <b>☰ Cômodos</b> você abre <b>📊 Demanda</b>, <b>🔀 Circuitos</b> (fio, disjuntor, queda de tensão, DR), <b>📋 Quadro de cargas</b> e, dentro dele, o <b>⚡ Unifilar</b>, a <b>🧾 Lista de materiais</b>, o <b>📄 Relatório PDF</b> com tudo junto e o <b>✅ Inspeção e testes</b> (checklist da NBR 5410 antes de ligar).'],
   ['❓', '7. Entenda o porquê', 'O botão <b>❓ Por que esses valores?</b> mostra o que a norma diz e a conta passo a passo. O <b>📘 Livro de normas</b> no topo mostra quais regras estão sendo usadas, e o <b>🎓 Treinar</b> faz perguntas com o seu próprio projeto.'],
   ['👁', '8. Deixe a tela limpa', 'O <b>👁</b> esconde medidas, nomes, cargas, tomadas ou portas. <b>▾ Ocultar</b> recolhe o painel, e tocar de novo no modo ativo (Selecionar, Desenhar, Pontos) fecha tudo e deixa a planta livre. <b>⤢</b> centraliza a planta, <b>↶ ↷</b> desfazem, <b>📝</b> guarda notas e <b>‹</b> volta pros projetos.'],
+  ['🧰', 'Bancada 3D', 'Na tela inicial ou em <b>☰ Cômodos</b>, abra a <b>🧰 Bancada 3D</b>: embuta caixas e o quadro na parede de tijolo, encaixe disjuntores no trilho, passe eletroduto e fio (com contador de metros), ligue o geral e o interruptor pra acender a lâmpada e toque em <b>✅ Conferir</b> pra ver o que a NBR 5410 pede.'],
   ['⭐', 'Dê sua nota', 'Na tela inicial, em <b>⭐ Avaliar</b>, dê de 0 a 5 estrelas e deixe um comentário. Os comentários aparecem na tela de entrada.'],
   ['⚠️', 'Importante', 'O EletroMaster é ferramenta de apoio. Projeto oficial precisa de profissional habilitado e ART. Bom trabalho!']
 ];
@@ -1669,8 +1670,9 @@ function tutorial(i = 0) {
   $('#tuProx').onclick = () => ult ? fim() : tutorial(i + 1);
 }
 $('#btnTutorial').onclick = () => tutorial(0);
-$('#btnTreinoHome').onclick = treinar; // v50: treino direto da tela inicial
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js?v=50').catch(() => {});
+$('#btnTreinoHome').onclick = treinar;
+$('#btnBancadaHome').onclick = () => window.abrirBancada && abrirBancada(); // v51: bancada 3D // v50: treino direto da tela inicial
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js?v=51').catch(() => {});
 
 // ---------- exportar imagem (PNG) da planta ----------
 function exportarImagem() {
