@@ -191,6 +191,7 @@
 
   window.EMNuvem = {
     pronto: () => !!db,
+    entrar: () => entrar(),
     usuario: () => usuario,
     lerComp: sid => db ? comp().doc(sid).get().then(d => d.exists ? d.data() : null) : Promise.reject(new Error('offline')),
     criarComp(p) { const sid = novoSid(); return comp().doc(sid).set({ dono: usuario.uid, donoNome: usuario.displayName || '', donoEmail: (usuario.email || '').toLowerCase(), editores: [], ...dadosComp(p) }).then(() => sid); },

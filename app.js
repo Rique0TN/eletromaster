@@ -175,7 +175,7 @@ function abrirLink() {
 }
 function renderComp() {
   const el = $('#abaComp'); if (!el || !window.EMNuvem) return;
-  if (!EMNuvem.usuario()) { el.innerHTML = '<div class="vazio">Entre com Google pra ver os projetos que outras pessoas compartilharam com você pra editar. Quem só tem o link abre direto, sem login.</div>'; return; }
+  if (!EMNuvem.usuario()) { el.innerHTML = '<div class="vazio">Entre com Google pra ver os projetos que outras pessoas compartilharam com você pra editar. Quem só tem o link abre direto, sem login.<br><br>⚠️ Se você já entrou no Safari mas abriu pelo WhatsApp, aqui não vai aparecer: toque em <b>•••</b> → <b>Abrir no Safari</b>.</div>'; return; }
   el.innerHTML = '<div class="vazio">Carregando…</div>';
   EMNuvem.listarComp().then(l => Promise.all((banco.compLinks || []).filter(s => !l.some(x => x.sid === s)).map(s => EMNuvem.lerComp(s).then(d => d ? { sid: s, ...d } : null).catch(() => null))).then(m => l.concat(m.filter(Boolean)))).then(l => {
     if (!l.length) { el.innerHTML = '<div class="vazio">Nada por aqui ainda. Quando alguém colocar seu e-mail como colaborador num projeto, ele aparece aqui.</div>'; return; }
@@ -186,7 +186,7 @@ function renderComp() {
 function abrirCompartilhar() {
   if (!proj) return;
   if (compAtual) { abrirModal(`<h2>🔗 Projeto compartilhado</h2><div style="margin:8px 0 14px;line-height:1.5">Esse projeto é ${compAtual.dono ? 'de <b>' + esc(compAtual.dono) + '</b>' : 'de outra pessoa'}. Você ${compAtual.papel === 'ver' ? 'só pode ver' : 'pode editar, e as mudanças vão pro projeto dele'}.</div><div class="botoes"><button class="btn" id="mCanc">Fechar</button>${compAtual.papel === 'ver' ? '' : '<button class="btn primario" id="mCopiar">📥 Salvar uma cópia minha</button>'}</div>`); $('#mCanc').onclick = fecharModal; if ($('#mCopiar')) $('#mCopiar').onclick = () => { const c = clone(proj); c.id = uid(); delete c.compId; c.nome = proj.nome + ' (cópia)'; c.atualizado = Date.now(); banco.projetos.push(c); salvar(); fecharModal(); aviso('Cópia salva em Meus projetos.'); }; return; }
-  if (!window.EMNuvem || !EMNuvem.usuario()) { abrirModal(`<h2>🔗 Compartilhar</h2><div style="margin:8px 0 14px;line-height:1.5">Pra compartilhar, entre com Google (no topo da lista de projetos). O projeto precisa estar na nuvem pra outra pessoa abrir.</div><div class="botoes"><button class="btn primario" id="mCanc">Ok</button></div>`); $('#mCanc').onclick = fecharModal; return; }
+  if (!window.EMNuvem || !EMNuvem.usuario()) { const wa = /WhatsApp|Instagram|FBAN|FBAV/i.test(navigator.userAgent) || !!window.webkit && !/Safari/i.test(navigator.userAgent); abrirModal(`<h2>🔗 Compartilhar</h2><div style="margin:8px 0 14px;line-height:1.5">Pra compartilhar, você precisa estar logado <b>neste navegador</b>.<br><br>⚠️ O login do Safari <b>não vale</b> dentro do WhatsApp: são navegadores separados. Se abriu pelo WhatsApp, toque em <b>•••</b> lá embaixo → <b>Abrir no Safari</b>.${wa ? '' : ''}</div><div class="botoes"><button class="btn" id="mCanc">Fechar</button><button class="btn primario" id="mEnt">Entrar com Google</button></div>`); $('#mCanc').onclick = fecharModal; $('#mEnt').onclick = () => { fecharModal(); EMNuvem && EMNuvem.entrar && EMNuvem.entrar(); }; return; }
   const sid = proj.compId;
   if (!sid) {
     abrirModal(`<h2>🔗 Compartilhar projeto</h2><div style="margin:8px 0 14px;line-height:1.5">Gera um link do projeto.<br>👁 <b>Visualizador</b>: quem tiver o link abre e vê tudo, sem login, sem poder mudar.<br>✏️ <b>Colaborador</b>: você coloca o e-mail Google da pessoa e ela edita junto, pela aba Compartilhados comigo.</div><div class="botoes"><button class="btn" id="mCanc">Cancelar</button><button class="btn primario" id="mGerar">Gerar link</button></div>`);
@@ -1671,7 +1671,7 @@ function tutorial(i = 0) {
 }
 $('#btnTutorial').onclick = () => tutorial(0);
 $('#btnTreinoHome').onclick = treinar; // v50: treino direto da tela inicial
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js?v=53').catch(() => {});
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js?v=54').catch(() => {});
 
 // ---------- exportar imagem (PNG) da planta ----------
 function exportarImagem() {
