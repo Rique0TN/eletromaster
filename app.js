@@ -268,6 +268,7 @@ let modo = 'selecionar';
 let sel = { comodo: null, parede: null };
 let rascunho = [];               // pontos do desenho em andamento
 let cursor = null;               // posição prevista (mouse)
+let estiloDes = (() => { try { return localStorage.getItem('em_estilo') || 'misto'; } catch { return 'misto'; } })(); // v56: tocar | arrastar | livre | misto
 let maoLivre = null;             // v50: traço à mão livre em andamento (pontos no mundo)
 let pilhaDesfazer = [], pilhaRefazer = [];
 
@@ -535,7 +536,10 @@ function render() {
 function renderDica() {
   let t = '';
   if (modo === 'desenhar') {
-    if (!rascunho.length) t = 'Desenhe o cômodo inteiro sem soltar (dedo ou caneta) e volte ao início: o app alinha as paredes. Ou arraste parede por parede.';
+    if (estiloDes === 'tocar') t = rascunho.length < 3 ? 'Toque (ou clique) em cada canto. Arrastar move a tela.' : 'Toque no próximo canto, ou no ponto verde pra fechar';
+    else if (estiloDes === 'arrastar' && !rascunho.length) t = 'Arraste uma parede reta de cada vez, de canto a canto';
+    else if (estiloDes === 'livre' && !rascunho.length) t = 'Desenhe o cômodo inteiro sem soltar e volte ao início: o app alinha as paredes';
+    else if (!rascunho.length) t = 'Desenhe o cômodo inteiro sem soltar (dedo ou caneta) e volte ao início: o app alinha as paredes. Ou arraste parede por parede.';
     else if (rascunho.length < 3) t = 'Arraste de novo pra próxima parede (ou digite a medida e use as setas)';
     else t = 'Continue, ou arraste até o ponto verde pra fechar';
   } else if (modo === 'pontos') t = proj.comodos.length ? 'Escolha o tipo embaixo e toque perto da parede pra colocar. Arraste pra mudar de lugar.' : 'Desenhe um cômodo primeiro';
@@ -544,7 +548,9 @@ function renderDica() {
   else if (!sel.comodo) t = 'Toque num cômodo ou numa parede';
   else if (sel.parede == null) t = 'Arraste cantos ou portas, ou toque numa parede pra medida e porta';
   $('#dica').textContent = t;
+  const eb = $('#estilos'); if (eb) { eb.hidden = modo !== 'desenhar'; eb.querySelectorAll('button').forEach(b => b.classList.toggle('ativo', b.dataset.e === estiloDes)); }
 }
+document.querySelectorAll('#estilos button').forEach(b => b.onclick = () => { estiloDes = b.dataset.e; try { localStorage.setItem('em_estilo', estiloDes); } catch (e) { } cursor = null; maoLivre = null; renderDica(); aviso({ misto: 'Misto: toque, arraste ou desenhe livre.', tocar: 'Tocar: um toque por canto.', arrastar: 'Arrastar: uma parede reta por vez.', livre: 'Mão livre: desenhe o cômodo de uma vez.' }[estiloDes]); });
 
 // ---------- painel inferior ----------
 // painel recolhível: toque na barrinha do topo esconde; botão ▴ traz de volta (desenho nunca recolhe)
@@ -1025,7 +1031,7 @@ svg.addEventListener('pointerdown', e => {
   if (ponteiros.size > 2) return;
   const s = pos(e), w = mundo(s);
   gesto = { tipo: 'pan', ini: s, ox0: vista.ox, oy0: vista.oy, moveu: false };
-  if (modo === 'desenhar') {
+  if (modo === 'desenhar' && estiloDes !== 'tocar') {
     // arrastar o dedo desenha a parede: começa no último canto (ou onde tocou, se for a primeira)
     const inicio = rascunho.length ? rascunho[rascunho.length - 1] : imantar(w, null, undefined, 2);
     gesto = { tipo: 'traco', ini: s, inicio, novoInicio: !rascunho.length, vazio: !rascunho.length, moveu: false }; maoLivre = [inicio];
@@ -1065,6 +1071,7 @@ svg.addEventListener('pointermove', e => {
   if (gesto.tipo === 'ponto') { const m = paredeMaisPerto(gesto.c, mundo(s)); if (m) { gesto.q.parede = m.i; gesto.q.pos = m.pos; } render(); return; }
   if (gesto.tipo === 'traco') {
     if (gesto.novoInicio) { rascunho.push(gesto.inicio); gesto.novoInicio = false; }
+    if (estiloDes === 'arrastar') { maoLivre = null; cursor = imantar(mundo(s), rascunho[rascunho.length - 1]); render(); return; }
     const w = mundo(s), u = maoLivre[maoLivre.length - 1]; if (dist(tela(u), s) > 3) maoLivre.push(w);
     cursor = null; render(); return;
   }
@@ -1114,14 +1121,14 @@ function fimPonteiro(e) {
   if (g.tipo === 'traco' && g.moveu) {
     const cam = (ml || []).concat([mundo(s)]); cursor = null;
     const simp = rdp(cam, 14 / vista.esc);
-    if (simp.length >= 3 && desenhoLivre(simp, g.vazio)) return;
+    if (estiloDes !== 'arrastar' && simp.length >= 3 && desenhoLivre(simp, g.vazio)) return;
     const u = rascunho[rascunho.length - 1], fim = imantar(mundo(s), u);
     if (rascunho.length >= 3 && dist(tela(fim), tela(rascunho[0])) < TOL_PX + 6) { render(); fecharRascunho(); return; }
     if (dist(u, fim) >= 0.05) rascunho.push(fim);
     else if (rascunho.length === 1) rascunho = [];
     render(); return;
   }
-  if (!g.moveu && e.type === 'pointerup') toque(s);
+  if (!g.moveu && e.type === 'pointerup' && !(modo === 'desenhar' && estiloDes === 'livre')) toque(s);
 }
 // v50: desenho à mão livre — simplifica o traço (Douglas-Peucker) e alinha as paredes no final
 function rdp(pts, tol) {
@@ -1727,6 +1734,7 @@ const TUTO = [
   ['⚡', '5. Aparelhos (TUE)', 'No painel do cômodo, toque em <b>+ TUE</b> pra chuveiro, ar-condicionado, forno... Cada um ganha circuito próprio. O botão <b>🔁 220 V</b> troca a tensão da casa.'],
   ['📊', '6. Veja os cálculos', 'Em <b>☰ Cômodos</b> você abre <b>📊 Demanda</b>, <b>🔀 Circuitos</b> (fio, disjuntor, queda de tensão, DR), <b>📋 Quadro de cargas</b> e, dentro dele, o <b>⚡ Unifilar</b>, a <b>🧾 Lista de materiais</b>, o <b>📄 Relatório PDF</b> com tudo junto e o <b>✅ Inspeção e testes</b> (checklist da NBR 5410 antes de ligar).'],
   ['💰', '6b. Faça o orçamento', 'Em <b>☰ Cômodos → 💰 Orçamento</b>, digite o preço de cada material (o app guarda pros próximos), escolha mão de obra por ponto ou valor fechado, margem e desconto. Toque em <b>📄 Proposta PDF</b> pra mandar ao cliente com espaço pra assinatura.'],
+  ['✏️', 'Jeito de desenhar', 'No modo <b>Desenhar</b> aparecem 4 opções embaixo: <b>✨ Misto</b> (tudo junto), <b>👆 Tocar</b> (um toque ou clique por canto; arrastar só move a tela), <b>📏 Arrastar</b> (uma parede reta por vez) e <b>✍️ Mão livre</b> (o cômodo inteiro num traço). O app lembra a sua escolha.'],
   ['❓', '7. Entenda o porquê', 'O botão <b>❓ Por que esses valores?</b> mostra o que a norma diz e a conta passo a passo. O <b>📘 Livro de normas</b> no topo mostra quais regras estão sendo usadas, e o <b>🎓 Treinar</b> faz perguntas com o seu próprio projeto.'],
   ['👁', '8. Deixe a tela limpa', 'O <b>👁</b> esconde medidas, nomes, cargas, tomadas ou portas. <b>▾ Ocultar</b> recolhe o painel, e tocar de novo no modo ativo (Selecionar, Desenhar, Pontos) fecha tudo e deixa a planta livre. <b>⤢</b> centraliza a planta, <b>↶ ↷</b> desfazem, <b>📝</b> guarda notas e <b>‹</b> volta pros projetos.'],
   ['🔒', 'Seus dados', 'Na sua foto (canto de cima) ficam os <b>Termos de Uso</b>, a <b>Privacidade</b> e o botão <b>🗑️ Apagar conta e dados</b>, que apaga tudo da nuvem.'],
@@ -1745,7 +1753,7 @@ function tutorial(i = 0) {
 }
 $('#btnTutorial').onclick = () => tutorial(0);
 $('#btnTreinoHome').onclick = treinar; // v50: treino direto da tela inicial
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js?v=55').catch(() => {});
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js?v=56').catch(() => {});
 
 // ---------- exportar imagem (PNG) da planta ----------
 function exportarImagem() {
