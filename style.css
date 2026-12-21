@@ -186,3 +186,10 @@ html,body{touch-action:manipulation}
 .estilos{position:absolute;left:8px;right:56px;bottom:10px;display:flex;gap:6px;overflow-x:auto;z-index:3}
 .estilos button{flex:0 0 auto;background:rgba(11,20,36,.92);color:var(--suave);border:1px solid var(--linha);border-radius:18px;padding:8px 11px;font-size:13px;min-height:38px}
 .estilos button.ativo{background:#2b55d6;color:#fff;border-color:#2b55d6}
+
+/* v57: ícones próprios */
+.ico{width:1.15em;height:1.15em;vertical-align:-0.2em;display:inline-block;flex:0 0 auto}
+.btn span .ico,.grade-bt .btn>span .ico{width:22px;height:22px;color:#7fb8ff}
+.icone .ico{width:22px;height:22px}
+h2 .ico{color:#ffc531}
+.exp summary .ico,.aviso .ico{color:#ffc531}

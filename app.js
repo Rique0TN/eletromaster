@@ -1753,7 +1753,7 @@ function tutorial(i = 0) {
 }
 $('#btnTutorial').onclick = () => tutorial(0);
 $('#btnTreinoHome').onclick = treinar; // v50: treino direto da tela inicial
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js?v=56').catch(() => {});
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js?v=57').catch(() => {});
 
 // ---------- exportar imagem (PNG) da planta ----------
 function exportarImagem() {
