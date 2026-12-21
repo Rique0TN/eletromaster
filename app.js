@@ -986,8 +986,8 @@ $('#btnComodos').onclick = () => {
     <table><tr><th>Nome</th><th>Tipo</th><th class="n">Área (m²)</th><th class="n">Perím. (m)</th><th class="n">Luz (VA)</th><th class="n">TUG</th><th class="n">TUG (VA)</th><th class="n">TUE (VA)</th></tr>${linhas}
     <tr class="total"><td>Total</td><td>${proj.comodos.length} cômodo(s)</td><td class="n">${fmt(ta)}</td><td class="n">—</td><td class="n">${tv}</td><td class="n">${tn}</td><td class="n">${tt}</td><td class="n">${te}</td></tr></table>
     <details class="nota-tab"><summary>ℹ️ Como esses valores são calculados</summary><p class="aviso" style="margin-top:6px">Luz: mínimo pela NBR 5410 (1 ponto no teto por cômodo; 100 VA até 6 m², +60 VA a cada 4 m² inteiros). TUG: mínimo da NBR 5410 – máximo recomendado pelo app; VA calculado com o mínimo (600 VA nas 3 primeiras de cozinha, copa, área de serviço e banheiro; 100 VA nas demais). TUE: potência do aparelho; acima de 10 A na tensão do projeto (${tensao()} V), circuito exclusivo. Ferramenta de apoio: confira com profissional habilitado.</p></details>
-    <div class="grade-bt"><button class="btn" id="mTr"><span>🎓</span>Treinar</button><button class="btn" id="mDem"><span>📊</span>Demanda</button><button class="btn" id="mCirc"><span>🔀</span>Circuitos</button><button class="btn" id="mQd"><span>📋</span>Quadro de cargas</button><button class="btn" id="mMat"><span>🧾</span>Materiais</button><button class="btn" id="mRel"><span>📄</span>Relatório PDF</button><button class="btn" id="mInsp"><span>✅</span>Inspeção e testes</button><button class="btn" id="mImg"><span>📷</span>Imagem da planta</button><button class="btn" id="mCanc" style="grid-column:1/-1;min-height:40px">Fechar</button></div>`);
-  $('#mCanc').onclick = fecharModal; $('#mDem').onclick = mostrarDemanda; $('#mCirc').onclick = mostrarCircuitos; $('#mQd').onclick = mostrarQuadro; $('#mMat').onclick = mostrarMateriais; $('#mRel').onclick = mostrarRelatorio; $('#mTr').onclick = treinar; $('#mInsp').onclick = mostrarInspecao; $('#mImg').onclick = () => { fecharModal(); exportarImagem(); };
+    <div class="grade-bt"><button class="btn" id="mTr"><span>🎓</span>Treinar</button><button class="btn" id="mDem"><span>📊</span>Demanda</button><button class="btn" id="mCirc"><span>🔀</span>Circuitos</button><button class="btn" id="mQd"><span>📋</span>Quadro de cargas</button><button class="btn" id="mMat"><span>🧾</span>Materiais</button><button class="btn" id="mOrc"><span>💰</span>Orçamento</button><button class="btn" id="mRel"><span>📄</span>Relatório PDF</button><button class="btn" id="mInsp"><span>✅</span>Inspeção e testes</button><button class="btn" id="mImg"><span>📷</span>Imagem da planta</button><button class="btn" id="mCanc" style="grid-column:1/-1;min-height:40px">Fechar</button></div>`);
+  $('#mCanc').onclick = fecharModal; $('#mDem').onclick = mostrarDemanda; $('#mCirc').onclick = mostrarCircuitos; $('#mQd').onclick = mostrarQuadro; $('#mMat').onclick = mostrarMateriais; $('#mRel').onclick = mostrarRelatorio; $('#mOrc').onclick = mostrarOrcamento; $('#mTr').onclick = treinar; $('#mInsp').onclick = mostrarInspecao; $('#mImg').onclick = () => { fecharModal(); exportarImagem(); };
   $('#modalConteudo').querySelectorAll('tr[data-id]').forEach(tr => tr.onclick = () => { fecharModal(); definirModo('selecionar'); sel = { comodo: tr.dataset.id, parede: null }; render(); });
 };
 
@@ -1488,13 +1488,86 @@ function mostrarMateriais() {
     <table><tr><th>Item</th><th class="n">Qtd.</th></tr>${rows}</table>
     <div class="exp-norma" style="margin-top:10px"><b>🧮 Como o app estimou</b>${ls([`Fios: cada circuito leva fase, neutro e terra do quadro até o ponto mais longe + ${EXTRA_PONTO} m por ponto a mais, com a seção calculada em 🔀 Circuitos.`, `Retorno: ${RET_INT} m por interruptor (do interruptor até a luz), e mais ${RET_INT} m nos paralelos.`, 'Cores: neutro azul-claro e terra verde-amarelo (ou verde) são as da NBR 5410; fase e retorno podem ser outras cores, desde que não sejam essas.', `Tudo com ${Math.round((SOBRA - 1) * 100)}% de sobra pra emendas e perdas. Eletroduto ≈ 60% da soma dos caminhos, porque os circuitos dividem trechos perto do quadro.`])}</div>
     <p class="aviso">Estimativa pra orçamento. Confira na obra antes de comprar.</p>
-    <div class="botoes"><button class="btn primario" id="mCopiar">📋 Copiar lista</button><button class="btn" id="mRel2">📄 PDF</button><button class="btn" id="mQd2">📋 Quadro</button><button class="btn" id="mCanc">Fechar</button></div>`);
-  $('#mCanc').onclick = fecharModal; $('#mQd2').onclick = mostrarQuadro; $('#mRel2').onclick = mostrarRelatorio;
+    <div class="botoes"><button class="btn primario" id="mCopiar">📋 Copiar lista</button><button class="btn" id="mOrc2">💰 Orçamento</button><button class="btn" id="mRel2">📄 PDF</button><button class="btn" id="mQd2">📋 Quadro</button><button class="btn" id="mCanc">Fechar</button></div>`);
+  $('#mCanc').onclick = fecharModal; $('#mOrc2').onclick = mostrarOrcamento; $('#mQd2').onclick = mostrarQuadro; $('#mRel2').onclick = mostrarRelatorio;
   $('#mCopiar').onclick = () => {
     const txt = `Lista de materiais · ${proj.nome} (EletroMaster)\n` + m.linhas.map(([gr, it, q, ob]) => `• ${it}: ${q}${ob ? ` (${ob})` : ''}`).join('\n');
     const velho = () => { const t = document.createElement('textarea'); t.value = txt; document.body.appendChild(t); t.select(); try { document.execCommand('copy'); aviso('Lista copiada.'); } catch { aviso('Não deu pra copiar.'); } t.remove(); };
     if (navigator.clipboard) navigator.clipboard.writeText(txt).then(() => aviso('Lista copiada. Cole no WhatsApp ou nas notas.')).catch(velho); else velho();
   };
+}
+// v55: módulo 15 — orçamento / proposta ao cliente
+const K_PRECOS = 'em_precos';
+function precosSalvos() { try { return JSON.parse(localStorage.getItem(K_PRECOS) || '{}'); } catch { return {}; } }
+function guardarPreco(k, v) { const p = precosSalvos(); p[k] = v; try { localStorage.setItem(K_PRECOS, JSON.stringify(p)); } catch (e) { } }
+const brl = v => 'R$ ' + (Math.round(v * 100) / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const numBR = s => { const n = parseFloat(String(s || '').replace(/\./g, '').replace(',', '.')); return isFinite(n) && n >= 0 ? n : 0; };
+const qtdItem = q => { const m = String(q).match(/[\d.,]+/); return m ? numBR(m[0]) || 1 : 1; };
+function nPontosObra() { return proj.comodos.reduce((s, c) => s + (c.pontos || []).filter(q => q.k !== 'qdc' && q.k !== 'med').length, 0) + proj.comodos.length; }
+function orcamento() {
+  const o = proj.orc || (proj.orc = { cliente: '', obs: '', mo: 'ponto', moPonto: 0, moTotal: 0, margem: 0, desc: 0, validade: 15, pgto: '50% no início e 50% na entrega' });
+  const pr = precosSalvos(), m = materiais();
+  const itens = m.linhas.map(([gr, it, q]) => { const un = numBR(pr[it]), qt = qtdItem(q); return { gr, it, q, qt, un, sub: un * qt }; });
+  const mat = itens.reduce((s, i) => s + i.sub, 0), np = nPontosObra();
+  const mo = o.mo === 'ponto' ? numBR(o.moPonto) * np : numBR(o.moTotal);
+  const base = mat + mo, marg = base * numBR(o.margem) / 100, desc = (base + marg) * numBR(o.desc) / 100;
+  const semPreco = itens.filter(i => !i.un).length;
+  return { o, itens, mat, np, mo, marg, desc, total: base + marg - desc, semPreco };
+}
+function mostrarOrcamento() {
+  if (!proj.comodos.length) return aviso('Desenhe os cômodos primeiro.');
+  const r = orcamento(), o = r.o; let grupo = '', rows = '';
+  r.itens.forEach((i, k) => { if (i.gr !== grupo) { grupo = i.gr; rows += `<tr class="total"><td colspan="3">${i.gr}</td></tr>`; } rows += `<tr><td>${esc(i.it)}<div style="font-size:11px;opacity:.65">${esc(i.q)}</div></td><td><input class="orc-in" inputmode="decimal" data-k="${k}" value="${i.un ? String(i.un).replace('.', ',') : ''}" placeholder="R$ un." style="width:78px"></td><td class="n" id="os${k}">${i.un ? brl(i.sub) : '—'}</td></tr>`; });
+  const campo = (id, rot, val, tipo = 'text', extra = '') => `<label style="display:block;margin:6px 0">${rot}<input id="${id}" ${tipo === 'num' ? 'inputmode="decimal"' : ''} value="${esc(String(val ?? ''))}" ${extra} style="width:100%"></label>`;
+  abrirModal(`<h2>💰 Orçamento · ${esc(proj.nome)}</h2>
+    <div class="exp-aplic" style="margin-bottom:8px">Digite o preço de cada item uma vez: o app guarda e usa nos próximos orçamentos.</div>
+    <table><tr><th>Item</th><th>Preço un.</th><th class="n">Subtotal</th></tr>${rows}</table>
+    <h3 style="margin:12px 0 4px">🛠️ Mão de obra</h3>
+    <div class="grade-bt" style="grid-template-columns:1fr 1fr"><button class="btn ${o.mo === 'ponto' ? 'primario' : ''}" id="oMoP">Por ponto (${r.np})</button><button class="btn ${o.mo === 'total' ? 'primario' : ''}" id="oMoT">Valor fechado</button></div>
+    ${o.mo === 'ponto' ? campo('oMoV', 'Valor por ponto (R$)', o.moPonto || '', 'num') : campo('oMoV', 'Valor total da mão de obra (R$)', o.moTotal || '', 'num')}
+    ${campo('oMarg', 'Margem / BDI (%)', o.margem || '', 'num')}${campo('oDesc', 'Desconto (%)', o.desc || '', 'num')}
+    ${campo('oCli', 'Cliente', o.cliente, 'text', 'placeholder="Nome do cliente"')}${campo('oVal', 'Validade (dias)', o.validade, 'num')}${campo('oPg', 'Pagamento', o.pgto)}${campo('oObs', 'Observações', o.obs, 'text', 'placeholder="Ex.: material por conta do cliente"')}
+    <div id="oRes"></div>
+    <details class="exp"><summary>❓ Por que esses valores?</summary><div class="exp-norma"><b>📘 O que a norma diz</b><br>Não existe norma ABNT de preço. A NBR 5410 define <i>o que</i> instalar (é daí que vem a lista de materiais); o preço é do mercado. Cobrar por ponto é o costume entre eletricistas: cada tomada, interruptor e ponto de luz conta como um ponto.</div><div class="exp-aplic"><b>🧮 Como foi aplicado</b><div id="oConta"></div></div></details>
+    <p class="aviso">Confira os preços na loja antes de mandar. Itens sem preço entram como R$ 0.</p>
+    <div class="botoes"><button class="btn primario" id="oPdf">📄 Proposta PDF</button><button class="btn" id="oCop">📋 Copiar</button><button class="btn" id="mCanc">Fechar</button></div>`);
+  const conta = () => {
+    const x = orcamento();
+    $('#oRes').innerHTML = `<table style="margin-top:8px"><tr><td>Materiais</td><td class="n">${brl(x.mat)}</td></tr><tr><td>Mão de obra</td><td class="n">${brl(x.mo)}</td></tr>${x.marg ? `<tr><td>Margem ${fmt(numBR(o.margem), 1)}%</td><td class="n">${brl(x.marg)}</td></tr>` : ''}${x.desc ? `<tr><td>Desconto ${fmt(numBR(o.desc), 1)}%</td><td class="n">− ${brl(x.desc)}</td></tr>` : ''}<tr class="total"><td>Total</td><td class="n">${brl(x.total)}</td></tr></table>${x.semPreco ? `<div style="font-size:12px;opacity:.7;margin-top:4px">${x.semPreco} item(ns) ainda sem preço.</div>` : ''}`;
+    $('#oConta').innerHTML = `<ul class="passos"><li>Cada item: quantidade da 🧾 Lista × preço unitário. Fio é por metro.</li><li>Materiais = soma dos itens = <b>${brl(x.mat)}</b>.</li><li>Mão de obra ${o.mo === 'ponto' ? `= ${x.np} pontos (tomadas, interruptores e 1 luz por cômodo) × ${brl(numBR(o.moPonto))}` : '= valor fechado'} = <b>${brl(x.mo)}</b>.</li><li>Margem = (materiais + mão de obra) × ${fmt(numBR(o.margem), 1)}% = ${brl(x.marg)}.</li><li>Desconto sobre o valor com margem: ${fmt(numBR(o.desc), 1)}% = ${brl(x.desc)}.</li><li>Total = <b>${brl(x.total)}</b>.</li></ul>`;
+  };
+  document.querySelectorAll('.orc-in').forEach(inp => inp.oninput = () => { const i = r.itens[+inp.dataset.k]; guardarPreco(i.it, inp.value); const un = numBR(inp.value); $('#os' + inp.dataset.k).textContent = un ? brl(un * i.qt) : '—'; conta(); });
+  const liga = (id, k, num) => { const e = $('#' + id); if (e) e.oninput = () => { o[k] = num ? e.value : e.value; salvar(); conta(); }; };
+  liga('oMoV', o.mo === 'ponto' ? 'moPonto' : 'moTotal', 1); liga('oMarg', 'margem', 1); liga('oDesc', 'desc', 1); liga('oCli', 'cliente'); liga('oVal', 'validade', 1); liga('oPg', 'pgto'); liga('oObs', 'obs');
+  $('#oMoP').onclick = () => { o.mo = 'ponto'; salvar(); mostrarOrcamento(); }; $('#oMoT').onclick = () => { o.mo = 'total'; salvar(); mostrarOrcamento(); };
+  $('#mCanc').onclick = fecharModal; $('#oPdf').onclick = proposta;
+  $('#oCop').onclick = () => {
+    const x = orcamento(), txt = `Orçamento · ${proj.nome}${o.cliente ? ' · ' + o.cliente : ''}\nMateriais: ${brl(x.mat)}\nMão de obra: ${brl(x.mo)}${x.desc ? `\nDesconto: − ${brl(x.desc)}` : ''}\nTotal: ${brl(x.total)}\nPagamento: ${o.pgto}\nValidade: ${o.validade} dias`;
+    if (navigator.clipboard) navigator.clipboard.writeText(txt).then(() => aviso('Orçamento copiado. Cole no WhatsApp.')).catch(() => aviso('Não deu pra copiar.')); else aviso('Não deu pra copiar.');
+  };
+  conta();
+}
+function proposta() {
+  const x = orcamento(), o = x.o, hoje = new Date();
+  fecharModal();
+  const vence = new Date(hoje.getTime() + (numBR(o.validade) || 15) * 864e5).toLocaleDateString('pt-BR');
+  const nomeEu = (window.EMNuvem && EMNuvem.usuario() && EMNuvem.usuario().displayName) || '';
+  const linhas = x.itens.map(i => `<tr><td>${esc(i.it)}</td><td>${esc(i.q)}</td><td>${i.un ? brl(i.un) : '—'}</td><td>${i.un ? brl(i.sub) : '—'}</td></tr>`).join('');
+  const r = document.createElement('div'); r.id = 'relatorio';
+  r.innerHTML = `<div class="rel-barra"><button class="btn primario" id="relPdf">🖨️ Salvar em PDF</button><button class="btn" id="relFechar">Fechar</button></div>
+    <div class="rel-folha">
+      <h1>⚡ Proposta de serviço elétrico</h1>
+      <div class="rel-sub">${esc(proj.nome)}${o.cliente ? ' · Cliente: ' + esc(o.cliente) : ''} · ${hoje.toLocaleDateString('pt-BR')}</div>
+      <h2>Serviço</h2><p>Instalação elétrica residencial com ${x.np} pontos (tomadas, interruptores e iluminação), quadro de distribuição com disjuntores, DR e DPS, conforme ABNT NBR 5410.</p>
+      <h2>Materiais</h2><table><tr><th>Item</th><th>Qtd.</th><th>Preço un.</th><th>Subtotal</th></tr>${linhas}<tr><td colspan="3"><b>Total de materiais</b></td><td><b>${brl(x.mat)}</b></td></tr></table>
+      <h2>Valores</h2><table><tr><td>Materiais</td><td>${brl(x.mat)}</td></tr><tr><td>Mão de obra${o.mo === 'ponto' ? ` (${x.np} pontos × ${brl(numBR(o.moPonto))})` : ''}</td><td>${brl(x.mo + x.marg)}</td></tr>${x.desc ? `<tr><td>Desconto</td><td>− ${brl(x.desc)}</td></tr>` : ''}<tr><td><b>Total</b></td><td><b>${brl(x.total)}</b></td></tr></table>
+      <p><b>Pagamento:</b> ${esc(o.pgto)}<br><b>Validade:</b> até ${vence}${o.obs ? `<br><b>Observações:</b> ${esc(o.obs)}` : ''}</p>
+      <p class="rel-aviso">Preços sujeitos a confirmação na compra. Quantidades estimadas pelo projeto; ajustes na obra serão combinados com o cliente.</p>
+      <div class="rel-ass" style="display:flex;justify-content:space-between;gap:20px"><div>______________________________<br>${esc(nomeEu) || 'Responsável'}</div><div>______________________________<br>${esc(o.cliente) || 'Cliente'} · de acordo</div></div>
+    </div>`;
+  document.body.appendChild(r);
+  $('#relFechar').onclick = () => r.remove();
+  $('#relPdf').onclick = () => { try { window.print(); } catch (e) { aviso('Não deu pra abrir a impressão aqui. Abra o site no Safari e tente de novo.'); } };
 }
 // v36: módulo 13 — relatório do projeto (imprimir / salvar em PDF)
 function capturarModal(f) { const o = abrirModal; let h = ''; abrirModal = x => { h = x; }; try { f(); } catch (e) { } finally { abrirModal = o; } return h; }
@@ -1653,6 +1726,7 @@ const TUTO = [
   ['🔌', '4. Coloque os pontos', 'No modo <b>🔌 Pontos</b>, escolha tomada (baixa, média, alta, dupla), interruptor ou <b>▣ Quadro</b> e toque perto da parede. O app avisa se faltam tomadas. Em <b>🛣️ Rua e muro</b> você desenha a rua e o medidor fica no muro.'],
   ['⚡', '5. Aparelhos (TUE)', 'No painel do cômodo, toque em <b>+ TUE</b> pra chuveiro, ar-condicionado, forno... Cada um ganha circuito próprio. O botão <b>🔁 220 V</b> troca a tensão da casa.'],
   ['📊', '6. Veja os cálculos', 'Em <b>☰ Cômodos</b> você abre <b>📊 Demanda</b>, <b>🔀 Circuitos</b> (fio, disjuntor, queda de tensão, DR), <b>📋 Quadro de cargas</b> e, dentro dele, o <b>⚡ Unifilar</b>, a <b>🧾 Lista de materiais</b>, o <b>📄 Relatório PDF</b> com tudo junto e o <b>✅ Inspeção e testes</b> (checklist da NBR 5410 antes de ligar).'],
+  ['💰', '6b. Faça o orçamento', 'Em <b>☰ Cômodos → 💰 Orçamento</b>, digite o preço de cada material (o app guarda pros próximos), escolha mão de obra por ponto ou valor fechado, margem e desconto. Toque em <b>📄 Proposta PDF</b> pra mandar ao cliente com espaço pra assinatura.'],
   ['❓', '7. Entenda o porquê', 'O botão <b>❓ Por que esses valores?</b> mostra o que a norma diz e a conta passo a passo. O <b>📘 Livro de normas</b> no topo mostra quais regras estão sendo usadas, e o <b>🎓 Treinar</b> faz perguntas com o seu próprio projeto.'],
   ['👁', '8. Deixe a tela limpa', 'O <b>👁</b> esconde medidas, nomes, cargas, tomadas ou portas. <b>▾ Ocultar</b> recolhe o painel, e tocar de novo no modo ativo (Selecionar, Desenhar, Pontos) fecha tudo e deixa a planta livre. <b>⤢</b> centraliza a planta, <b>↶ ↷</b> desfazem, <b>📝</b> guarda notas e <b>‹</b> volta pros projetos.'],
   ['🔒', 'Seus dados', 'Na sua foto (canto de cima) ficam os <b>Termos de Uso</b>, a <b>Privacidade</b> e o botão <b>🗑️ Apagar conta e dados</b>, que apaga tudo da nuvem.'],
@@ -1671,7 +1745,7 @@ function tutorial(i = 0) {
 }
 $('#btnTutorial').onclick = () => tutorial(0);
 $('#btnTreinoHome').onclick = treinar; // v50: treino direto da tela inicial
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js?v=54').catch(() => {});
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js?v=55').catch(() => {});
 
 // ---------- exportar imagem (PNG) da planta ----------
 function exportarImagem() {
